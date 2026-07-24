@@ -1,0 +1,30 @@
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+required = false
+startup_timeout_sec = 10
+tool_timeout_sec = 60
+default_tools_approval_mode = "auto"
+
+[agents]
+max_threads = 2
+interrupt_message = true
+
+[agents.discovery_scout]
+description = "Read-only challenge and repository scout that separates evidence, assumptions, risks, and unknowns."
+config_file = "./agents/discovery_scout.toml"
+
+[agents.slice_builder]
+description = "Implementation worker for one bounded vertical slice with exclusive file ownership."
+config_file = "./agents/slice_builder.toml"
+
+[agents.quality_verifier]
+description = "Independent read-only verifier for requirements, tests, security, and fresh evidence."
+config_file = "./agents/quality_verifier.toml"
+
+[agents.demo_reviewer]
+description = "Read-only product reviewer for the judged path, recovery plan, and presentation."
+config_file = "./agents/demo_reviewer.toml"
+
+[agents.risk_reviewer]
+description = "Conditional read-only challenger for security, privacy, scalability, observability, and durable architecture decisions."
+config_file = "./agents/risk_reviewer.toml"

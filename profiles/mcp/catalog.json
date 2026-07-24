@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "context7",
+      "default": true,
+      "mode": "read-only",
+      "endpoint": "https://mcp.context7.com/mcp",
+      "selectWhen": [
+        "version-sensitive library or API documentation is required"
+      ],
+      "killAfterMinutes": 1
+    },
+    {
+      "id": "playwright",
+      "default": false,
+      "mode": "workspace-restricted",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--isolated",
+        "--headless"
+      ],
+      "selectWhen": [
+        "a web UI must be exercised end to end"
+      ],
+      "killAfterMinutes": 15
+    },
+    {
+      "id": "github",
+      "default": false,
+      "mode": "read-only",
+      "image": "ghcr.io/github/github-mcp-server",
+      "selectWhen": [
+        "issues, pull requests, actions, or remote repository state are authoritative"
+      ],
+      "killAfterMinutes": 15
+    },
+    {
+      "id": "aws-knowledge",
+      "default": false,
+      "mode": "read-only",
+      "endpoint": "https://knowledge-mcp.global.api.aws",
+      "selectWhen": [
+        "AWS architecture or current AWS documentation is material"
+      ],
+      "killAfterMinutes": 10
+    },
+    {
+      "id": "figma",
+      "default": false,
+      "mode": "read-first",
+      "endpoint": "https://mcp.figma.com/mcp",
+      "selectWhen": [
+        "a Figma file is the authoritative design source"
+      ],
+      "killAfterMinutes": 15
+    }
+  ]
+}

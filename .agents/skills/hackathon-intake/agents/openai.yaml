@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hackathon Intake"
+  short_description: "Discover and discriminate challenge capabilities"
+  default_prompt: "Use $hackathon-intake to scan this challenge, compare generated hypotheses, and record the evidence-backed setup decision."

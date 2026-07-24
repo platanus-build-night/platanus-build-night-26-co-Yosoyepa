@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Local agent approvals and generated hook activation.
+.codex/hooks.json
+.codex/mcp-oauth-locks/
+.claude/settings.local.json
+
+# Local harness data; shared artifacts stay tracked.
+.hackathon/local/
+.hackathon/receipts/
+
+# Tool caches and logs.
+.pnpm-store/
+.specify/
+*.log
+coverage/
+dist/

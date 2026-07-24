@@ -1,0 +1,25 @@
+{
+  "name": "agentic-dev-hackathon-setup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/bootstrap.mjs",
+    "setup:hooks": "node scripts/bootstrap.mjs --enable-hooks both",
+    "env:doctor": "node scripts/doctor.mjs",
+    "hackathon": "node scripts/hackathon.mjs",
+    "intake": "node scripts/hackathon.mjs intake",
+    "discover": "node scripts/hackathon.mjs discover",
+    "status": "node scripts/hackathon.mjs status",
+    "verify": "node scripts/hackathon.mjs verify --",
+    "sync:skills": "node scripts/sync-skills.mjs --write",
+    "check:skills": "node scripts/sync-skills.mjs --check",
+    "check:setup": "node scripts/validate-setup.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "pnpm check:skills && pnpm check:setup && pnpm test"
+  }
+}

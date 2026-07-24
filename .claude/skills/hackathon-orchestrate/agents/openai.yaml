@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hackathon Orchestrate"
+  short_description: "Run flat risk-selected delegation safely"
+  default_prompt: "Use $hackathon-orchestrate to turn the generated capability plan into bounded flat specialist contracts."

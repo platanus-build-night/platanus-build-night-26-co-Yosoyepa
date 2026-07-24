@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hackathon Demo"
+  short_description: "Freeze scope and rehearse a resilient demo"
+  default_prompt: "Use $hackathon-demo to prepare the final judged walkthrough."

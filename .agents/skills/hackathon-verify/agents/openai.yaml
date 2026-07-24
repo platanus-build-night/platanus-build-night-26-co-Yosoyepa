@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hackathon Verify"
+  short_description: "Prove requirements and demo readiness"
+  default_prompt: "Use $hackathon-verify to run evidence-based release checks."
