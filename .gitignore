@@ -15,6 +15,7 @@ node_modules/
 # Tool caches and logs.
 .pnpm-store/
 .specify/
+.superpowers/
 *.log
 coverage/
 dist/

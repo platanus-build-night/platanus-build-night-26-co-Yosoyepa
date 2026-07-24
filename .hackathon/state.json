@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "phase": "shape",
+  "archetype": "web",
+  "workflow": "lean",
+  "selectedMcps": [
+    "aws-knowledge",
+    "playwright"
+  ],
+  "selectedSkills": [],
+  "selectedAgents": [],
+  "verificationReceipts": [],
+  "createdAt": "2026-07-24T21:40:16.579Z",
+  "updatedAt": "2026-07-24T23:03:23.148Z",
+  "capabilityDecision": {
+    "status": "decided",
+    "selectedArchitecture": "frontend-first-contracts",
+    "decidedAt": "2026-07-24T23:03:23.143Z"
+  },
+  "intakeAnswers": {
+    "problem": "Aspirantes a AWS Cloud Practitioner no saben por dónde empezar ni cómo adaptar el estudio a su tiempo, formato preferido y brechas reales; CloudPath los entrevista por voz y genera una ruta visual que se recalibra con su desempeño.",
+    "mustHaves": "Side project open source desplegado; demo de 2 minutos; entrevista de voz en tiempo real; ruta visual personalizada para Cloud Practitioner; una microlección y evaluación; adaptación visible y explicable; fuentes oficiales AWS actuales; experiencia visual impactante.",
+    "constraints": "Vite + React + TypeScript + Tailwind + React Flow + Motion; FastAPI; Claude API para perfil y pedagogía; Gemini Live para voz; AWS Knowledge MCP read-only; presupuesto máximo autorizado USD 10; licencia open source; plazo 1:15 a. m.",
+    "risk": "Confiabilidad y latencia de la entrevista de voz bidireccional en vivo dentro del navegador, incluida la recuperación si Gemini Live falla o agota cuota.",
+    "demo": "Hablar con el mentor, capturar una preferencia y una brecha, generar el mapa de aprendizaje, responder una pregunta con confianza alta pero incorrectamente y ver cómo la ruta inserta una corrección IAM vs KMS con explicación y fuente AWS.",
+    "contributors": "1",
+    "formalDocs": "No son criterios explícitos; se usan internamente para asegurar cobertura, confiabilidad y una demo reproducible.",
+    "security": "Sin login ni pagos en el MVP; no guardar audio ni información sensible; perfil de estudio con identificador local; secretos solo en backend; endpoints MCP read-only; consentimiento explícito para micrófono; no exponer claves al navegador.",
+    "scale": "Optimizado para demo y decenas de usuarios, no escala masiva; actualización local del grafo menor a 300 ms; primer audio objetivo menor a 2 s; timeouts y un reintento para IA/MCP; degradación a entrevista por texto y contenido cacheado sin bloquear el recorrido.",
+    "fallback": "Modo demo determinista con perfil y transcript precargados, catálogo AWS curado y mapa local; entrevista por texto si no hay voz; animación HyperFrames y captura de respaldo; recorrido IAM vs KMS ejecutable sin dependencias externas.",
+    "startCommand": "pnpm dev",
+    "smokeCommand": "pnpm smoke"
+  },
+  "verificationPlan": {
+    "commands": [
+      {
+        "stage": "test",
+        "command": [
+          "pnpm",
+          "test"
+        ],
+        "source": "package.json#test",
+        "approvalRequired": true
+      },
+      {
+        "stage": "full",
+        "command": [
+          "pnpm",
+          "check"
+        ],
+        "source": "package.json#check",
+        "approvalRequired": true
+      },
+      {
+        "stage": "declared-smoke",
+        "command": [
+          "pnpm smoke"
+        ],
+        "source": "intake answer; inspect before execution",
+        "approvalRequired": true,
+        "shellExpression": true
+      }
+    ],
+    "canonical": {
+      "stage": "full",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "source": "package.json#check",
+      "approvalRequired": true
+    },
+    "required": [
+      {
+        "stage": "full",
+        "command": [
+          "pnpm",
+          "check"
+        ],
+        "source": "package.json#check",
+        "approvalRequired": true
+      },
+      {
+        "stage": "declared-smoke",
+        "command": [
+          "pnpm smoke"
+        ],
+        "source": "intake answer; inspect before execution",
+        "approvalRequired": true,
+        "shellExpression": true
+      }
+    ]
+  },
+  "answersCapturedAt": "2026-07-24T22:41:31.161Z"
+}

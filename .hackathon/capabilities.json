@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-24T22:41:31.158Z",
+  "challenge": {
+    "archetype": "web",
+    "signals": [
+      "web",
+      "security",
+      "aws",
+      "integration",
+      "mobile"
+    ]
+  },
+  "inventory": {
+    "manifests": [
+      "package.json"
+    ],
+    "packages": [
+      {
+        "path": "package.json",
+        "scripts": [
+          "setup",
+          "setup:hooks",
+          "env:doctor",
+          "hackathon",
+          "intake",
+          "discover",
+          "status",
+          "verify",
+          "sync:skills",
+          "check:skills",
+          "check:setup",
+          "test",
+          "check"
+        ],
+        "dependencies": []
+      }
+    ],
+    "skillCandidates": 6,
+    "skills": [
+      {
+        "name": "brainstorming",
+        "description": "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation.",
+        "scope": "project",
+        "hosts": [
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": false
+      },
+      {
+        "name": "find-skills",
+        "description": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for X\", \"is there a skill that can...\", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.",
+        "scope": "user",
+        "hosts": [
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/find-skills/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": false
+      },
+      {
+        "name": "hackathon-demo",
+        "description": "Freeze scope, construct, rehearse, and de-risk a short judged demo with seed data, startup and smoke commands, recovery paths, backup media, and evidence links. Use in the final three hours, before submission, or when the live path is unreliable.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/hackathon-demo/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/hackathon-demo/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hackathon-intake",
+        "description": "Interview, classify, and shape an unknown hackathon challenge into a brief, rubric evidence map, workflow choice, tool profile, risk spike, and demo spine. Use at the start of a hackathon, when requirements are ambiguous, when selecting skills or MCPs, or before committing to a framework or stack.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/hackathon-intake/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/hackathon-intake/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hackathon-orchestrate",
+        "description": "Decompose a generated hackathon capability plan into bounded lead, scout, builder, verifier, and review contracts while controlling flat concurrency, file ownership, merge risk, and token cost. Use when the intake selected specialist agents, when splitting vertical slices, using worktrees, or deciding whether parallelism is worthwhile.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/hackathon-orchestrate/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/hackathon-orchestrate/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hackathon-verify",
+        "description": "Verify a hackathon project with fresh requirement-to-evidence mapping, narrow and full checks, security review, user-visible smoke testing, and recorded receipts. Use before claiming a slice, build, deployment, requirement, or final submission is complete or passing.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/hackathon-verify/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/hackathon-verify/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      }
+    ],
+    "agents": [
+      {
+        "id": "demo_reviewer",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.codex/agents/demo_reviewer.toml",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/agents/demo-reviewer.md"
+        ],
+        "portable": true
+      },
+      {
+        "id": "discovery_scout",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.codex/agents/discovery_scout.toml",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/agents/discovery-scout.md"
+        ],
+        "portable": true
+      },
+      {
+        "id": "quality_verifier",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.codex/agents/quality_verifier.toml",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/agents/quality-verifier.md"
+        ],
+        "portable": true
+      },
+      {
+        "id": "risk_reviewer",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.codex/agents/risk_reviewer.toml",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/agents/risk-reviewer.md"
+        ],
+        "portable": true
+      },
+      {
+        "id": "slice_builder",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.codex/agents/slice_builder.toml",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/agents/slice-builder.md"
+        ],
+        "portable": true
+      }
+    ],
+    "hooks": [
+      {
+        "id": "claude.settings",
+        "host": "claude",
+        "source": "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/profiles/hooks/claude.settings.template.json",
+        "enabled": false
+      },
+      {
+        "id": "codex.hooks",
+        "host": "codex",
+        "source": "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/profiles/hooks/codex.hooks.template.json",
+        "enabled": false
+      }
+    ],
+    "mcps": [
+      {
+        "id": "context7",
+        "mode": "read-only",
+        "selectWhen": [
+          "version-sensitive library or API documentation is required"
+        ],
+        "enabled": false
+      },
+      {
+        "id": "playwright",
+        "mode": "workspace-restricted",
+        "selectWhen": [
+          "a web UI must be exercised end to end"
+        ],
+        "enabled": false
+      },
+      {
+        "id": "github",
+        "mode": "read-only",
+        "selectWhen": [
+          "issues, pull requests, actions, or remote repository state are authoritative"
+        ],
+        "enabled": false
+      },
+      {
+        "id": "aws-knowledge",
+        "mode": "read-only",
+        "selectWhen": [
+          "AWS architecture or current AWS documentation is material"
+        ],
+        "enabled": false
+      },
+      {
+        "id": "figma",
+        "mode": "read-first",
+        "selectWhen": [
+          "a Figma file is the authoritative design source"
+        ],
+        "enabled": false
+      }
+    ]
+  },
+  "hypotheses": {
+    "workflow": [
+      {
+        "id": "lean",
+        "score": 7,
+        "evidence": [
+          "fastest vertical slice",
+          "lowest coordination cost"
+        ]
+      },
+      {
+        "id": "ai-dlc",
+        "score": 5,
+        "evidence": [
+          "AWS/risk lifecycle",
+          "approval-oriented artifacts"
+        ]
+      },
+      {
+        "id": "spec-kit",
+        "score": 2,
+        "evidence": [
+          "traceability",
+          "coordinated requirement artifacts"
+        ]
+      }
+    ],
+    "architecture": [
+      {
+        "id": "thin-full-stack-slice",
+        "claim": "One deployable path through UI, API and data.",
+        "origin": "generated"
+      },
+      {
+        "id": "frontend-first-contracts",
+        "claim": "Prove judged UX against stable contracts first.",
+        "origin": "generated"
+      }
+    ],
+    "agentStrategy": [
+      {
+        "id": "main-thread-only",
+        "score": 6,
+        "evidence": [
+          "full dialogue remains with the lead",
+          "minimum token cost"
+        ]
+      },
+      {
+        "id": "risk-selected-flat",
+        "score": 5,
+        "evidence": [
+          "zero to two read-only challengers",
+          "portable flat delegation"
+        ]
+      },
+      {
+        "id": "fixed-phase-team",
+        "score": 1,
+        "evidence": [
+          "broad review",
+          "highest coordination and context cost"
+        ]
+      }
+    ]
+  },
+  "selected": {
+    "workflow": "lean",
+    "architecture": "frontend-first-contracts",
+    "agentStrategy": "main-thread-only",
+    "controlSkills": [
+      "hackathon-demo",
+      "hackathon-intake",
+      "hackathon-orchestrate",
+      "hackathon-verify"
+    ],
+    "skills": [],
+    "agents": [],
+    "mcps": [
+      "aws-knowledge",
+      "playwright"
+    ],
+    "hooks": []
+  },
+  "reviews": {
+    "security": {
+      "required": true,
+      "reason": "identity, sensitive data, or a trust boundary was detected"
+    },
+    "dataPrivacy": {
+      "required": false,
+      "reason": "synthetic/public data"
+    },
+    "scalability": {
+      "required": false,
+      "reason": "no material scale target"
+    },
+    "observability": {
+      "required": false,
+      "reason": "local deterministic path"
+    },
+    "adr": {
+      "required": false,
+      "reason": "choices appear reversible within 30 minutes"
+    }
+  },
+  "reviewContracts": [
+    {
+      "domain": "security",
+      "agent": "main-thread-lead",
+      "mode": "main-thread-review",
+      "evidence": [
+        "trust boundaries and authorization invariants",
+        "negative-path verification"
+      ],
+      "reportMarker": "RISK_REVIEW_REPORT",
+      "approvalAuthority": false
+    }
+  ],
+  "mcpRouting": {
+    "selected": [
+      "aws-knowledge",
+      "playwright"
+    ],
+    "candidates": [
+      {
+        "id": "aws-knowledge",
+        "score": 5,
+        "evidence": [
+          "AWS architecture or current AWS documentation is material"
+        ]
+      },
+      {
+        "id": "playwright",
+        "score": 5,
+        "evidence": [
+          "a web UI must be exercised end to end"
+        ]
+      },
+      {
+        "id": "context7",
+        "score": 1,
+        "evidence": [
+          "version-sensitive library or API documentation is required"
+        ]
+      },
+      {
+        "id": "figma",
+        "score": 0,
+        "evidence": [
+          "no matching authoritative-system signal"
+        ]
+      },
+      {
+        "id": "github",
+        "score": 0,
+        "evidence": [
+          "no matching authoritative-system signal"
+        ]
+      }
+    ],
+    "rejected": [
+      {
+        "id": "context7",
+        "score": 1,
+        "evidence": [
+          "version-sensitive library or API documentation is required"
+        ],
+        "reason": "two-profile capacity cap"
+      },
+      {
+        "id": "figma",
+        "score": 0,
+        "evidence": [
+          "no matching authoritative-system signal"
+        ],
+        "reason": "no matching evidence"
+      },
+      {
+        "id": "github",
+        "score": 0,
+        "evidence": [
+          "no matching authoritative-system signal"
+        ],
+        "reason": "no matching evidence"
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "code": "DECLARED_SHELL_EXPRESSION",
+      "subject": "pnpm smoke",
+      "message": "This intake-supplied command remains inert until explicitly inspected and run."
+    }
+  ],
+  "verification": {
+    "commands": [
+      {
+        "stage": "test",
+        "command": [
+          "pnpm",
+          "test"
+        ],
+        "source": "package.json#test",
+        "approvalRequired": true
+      },
+      {
+        "stage": "full",
+        "command": [
+          "pnpm",
+          "check"
+        ],
+        "source": "package.json#check",
+        "approvalRequired": true
+      },
+      {
+        "stage": "declared-smoke",
+        "command": [
+          "pnpm smoke"
+        ],
+        "source": "intake answer; inspect before execution",
+        "approvalRequired": true,
+        "shellExpression": true
+      }
+    ],
+    "canonical": {
+      "stage": "full",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "source": "package.json#check",
+      "approvalRequired": true
+    },
+    "required": [
+      {
+        "stage": "full",
+        "command": [
+          "pnpm",
+          "check"
+        ],
+        "source": "package.json#check",
+        "approvalRequired": true
+      },
+      {
+        "stage": "declared-smoke",
+        "command": [
+          "pnpm smoke"
+        ],
+        "source": "intake answer; inspect before execution",
+        "approvalRequired": true,
+        "shellExpression": true
+      }
+    ]
+  },
+  "recommendedHooks": [
+    {
+      "id": "stop-verification",
+      "enabled": false,
+      "reason": "canonical verification exists; explicit trust is still required"
+    }
+  ],
+  "rejected": {
+    "skills": [
+      {
+        "name": "brainstorming",
+        "description": "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation.",
+        "scope": "project",
+        "hosts": [
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": false,
+        "score": 2,
+        "reason": "fit=0, evidence=2, portability=0, risk=0, cost=0",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "find-skills",
+        "description": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for X\", \"is there a skill that can...\", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.",
+        "scope": "user",
+        "hosts": [
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/find-skills/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": false,
+        "score": -1,
+        "reason": "fit=0, evidence=0, portability=0, risk=0, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      }
+    ]
+  },
+  "quarantined": [],
+  "approvals": [
+    "Install or copy a discovered skill, plugin, dependency, or framework",
+    "Connect/authenticate an MCP or enable a hook",
+    "Execute repository-controlled scripts or shell expressions",
+    "Deploy, spend money, write externally, use credentials, or destroy data"
+  ],
+  "discriminator": {
+    "required": true,
+    "model": "main-thread senior requirements skill with zero to two flat challengers",
+    "nestedDelegation": false,
+    "openSet": true,
+    "status": "decided"
+  },
+  "decision": {
+    "selectedArchitecture": "frontend-first-contracts",
+    "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. React conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud.",
+    "evidence": [
+      "El usuario aprobó una adaptación de dos velocidades: reacción local menor a 300 ms y diagnóstico cloud asíncrono.",
+      "La demo debe conservar entrevista, mapa, evaluación y recalibración mediante fallbacks deterministas.",
+      "El MVP no requiere cuentas, sincronización entre dispositivos ni persistencia de servidor.",
+      "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa."
+    ],
+    "dissent": [
+      "Los tokens efímeros de Gemini Live requieren un spike temprano porque el mecanismo documentado usa una API experimental.",
+      "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP."
+    ],
+    "decidedAt": "2026-07-24T23:03:23.143Z"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "selectedArchitecture": "frontend-first-contracts",
+  "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. React conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud.",
+  "evidence": [
+    "El usuario aprobó una adaptación de dos velocidades: reacción local menor a 300 ms y diagnóstico cloud asíncrono.",
+    "La demo debe conservar entrevista, mapa, evaluación y recalibración mediante fallbacks deterministas.",
+    "El MVP no requiere cuentas, sincronización entre dispositivos ni persistencia de servidor.",
+    "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa."
+  ],
+  "dissent": [
+    "Los tokens efímeros de Gemini Live requieren un spike temprano porque el mecanismo documentado usa una API experimental.",
+    "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP."
+  ]
+}
