@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
 from typing import Annotated, Any, Literal, cast
 
 from anthropic import AsyncAnthropic
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    model_validator,
+)
 
 from cloudpath_api.config import Settings
 from cloudpath_api.models import (
@@ -23,6 +32,10 @@ from cloudpath_api.providers.base import (
 from cloudpath_api.store import Blueprint, SourceCatalog
 
 SUBMIT_ADAPTATION_TOOL = "submit_adaptation_draft"
+logger = logging.getLogger("cloudpath.provider_wire")
+_URL_PATTERN = re.compile(
+    r"(?i)(?:\b[a-z][a-z0-9+.-]*://|//[^\s]+|\bwww\.)"
+)
 
 
 class ReinforceNodeDraft(BaseModel):
@@ -66,6 +79,127 @@ class AdaptationDraft(BaseModel):
         ):
             raise ValueError("adaptation prose must not contain URLs")
         return self
+
+
+class _AdaptationWireOperation(BaseModel):
+    """Tolerant provider wire shape; never crosses the adapter boundary."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: str = ""
+    node_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("node_id", "nodeId"),
+    )
+    after_node_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("after_node_id", "afterNodeId"),
+    )
+    mastery_delta: StrictInt | None = Field(
+        default=None,
+        validation_alias=AliasChoices("mastery_delta", "masteryDelta"),
+    )
+    preferred_format: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "preferred_format",
+            "preferredFormat",
+        ),
+    )
+
+
+class _AdaptationWireDraft(BaseModel):
+    """Loose envelope used only to recover strict operations one by one."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    diagnosis: Any | None = None
+    rationale: Any | None = None
+    operations: list[Any] = Field(default_factory=list)
+
+
+_WIRE_OPERATION_TYPES = {
+    "reinforce_node": "reinforce_node",
+    "reinforceNode": "reinforce_node",
+    "insert_node": "insert_node",
+    "insertNode": "insert_node",
+}
+_DEFAULT_DIAGNOSIS = "CloudPath detectó una señal que requiere ajustar la ruta."
+_DEFAULT_RATIONALE = (
+    "CloudPath aplicará únicamente operaciones de adaptación validadas."
+)
+
+
+def _safe_prose(value: Any | None, *, fallback: str, max_length: int) -> str:
+    if not isinstance(value, str):
+        return fallback
+    normalized = value.strip()
+    if (
+        not normalized
+        or len(normalized) > max_length
+        or _URL_PATTERN.search(normalized) is not None
+        or any(
+            ord(character) < 32 and character not in "\n\r\t"
+            for character in normalized
+        )
+    ):
+        return fallback
+    return normalized
+
+
+def _normalize_wire_payload(payload: Any) -> AdaptationDraft:
+    wire = _AdaptationWireDraft.model_validate(payload)
+    operations: list[AdaptationDraftOperation] = []
+
+    for raw_operation in wire.operations:
+        try:
+            operation = _AdaptationWireOperation.model_validate(raw_operation)
+        except ValueError:
+            logger.warning("provider wire normalized category=operation_discarded")
+            continue
+        operation_type = _WIRE_OPERATION_TYPES.get(operation.type)
+        try:
+            if operation_type == "reinforce_node":
+                operations.append(
+                    ReinforceNodeDraft(
+                        type="reinforce_node",
+                        node_id=operation.node_id,
+                        mastery_delta=operation.mastery_delta,
+                    )
+                )
+            elif operation_type == "insert_node":
+                operations.append(
+                    InsertNodeDraft(
+                        type="insert_node",
+                        node_id=operation.node_id,
+                        after_node_id=operation.after_node_id,
+                        preferred_format=operation.preferred_format,
+                    )
+                )
+            else:
+                logger.warning(
+                    "provider wire normalized category=operation_discarded"
+                )
+        except ValueError:
+            logger.warning("provider wire normalized category=operation_discarded")
+            continue
+
+    if not operations:
+        raise ProviderResponseRejected()
+
+    return AdaptationDraft(
+        diagnosis=_safe_prose(
+            wire.diagnosis,
+            fallback=_DEFAULT_DIAGNOSIS,
+            max_length=400,
+        ),
+        rationale=_safe_prose(
+            wire.rationale,
+            fallback=_DEFAULT_RATIONALE,
+            max_length=800,
+        ),
+        operations=operations,
+    )
 
 
 ADAPT_SYSTEM_PROMPT = (
@@ -145,20 +279,25 @@ def build_adaptation_prompt(
 
 
 def _extract(response: Any) -> AdaptationDraft:
-    blocks = [
-        block
-        for block in getattr(response, "content", ())
-        if getattr(block, "type", None) == "tool_use"
-    ]
-    if len(blocks) != 1:
-        raise ProviderResponseRejected()
-    block = blocks[0]
-    if getattr(block, "name", None) != SUBMIT_ADAPTATION_TOOL:
-        raise ProviderResponseRejected()
-    try:
-        return AdaptationDraft.model_validate(getattr(block, "input", None))
-    except ValueError as error:
-        raise ProviderResponseRejected() from error
+    expected_tool_seen = False
+    for block in getattr(response, "content", None) or ():
+        if (
+            getattr(block, "type", None) != "tool_use"
+            or getattr(block, "name", None) != SUBMIT_ADAPTATION_TOOL
+        ):
+            continue
+        expected_tool_seen = True
+        try:
+            return _normalize_wire_payload(getattr(block, "input", None))
+        except (ProviderResponseRejected, ValueError):
+            continue
+    category = (
+        "no_recoverable_content"
+        if expected_tool_seen
+        else "missing_expected_tool"
+    )
+    logger.warning("provider wire rejected category=%s", category)
+    raise ProviderResponseRejected()
 
 
 async def _create(

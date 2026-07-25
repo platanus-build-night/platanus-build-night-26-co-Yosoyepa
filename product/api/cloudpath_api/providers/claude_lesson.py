@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
 from typing import Any, cast
 
 from anthropic import AsyncAnthropic
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    model_validator,
+)
 
 from cloudpath_api.config import Settings
 from cloudpath_api.models import (
@@ -24,6 +33,15 @@ from cloudpath_api.providers.base import (
 from cloudpath_api.store import BlueprintNode
 
 SUBMIT_LESSON_TOOL = "submit_lesson"
+logger = logging.getLogger("cloudpath.provider_wire")
+_URL_PATTERN = re.compile(
+    r"(?i)(?:\b[a-z][a-z0-9+.-]*://|//[^\s]+|\bwww\.)"
+)
+DEFAULT_ACTIVITY = (
+    "Explica el concepto con tus propias palabras y contrástalo con una "
+    "alternativa."
+)
+DEFAULT_QUESTION_ID = "lesson-provider-check"
 
 
 class LessonDraft(BaseModel):
@@ -55,6 +73,39 @@ class LessonDraft(BaseModel):
         ):
             raise ValueError("correct option index must reference an option")
         return self
+
+
+class _QuestionWireDraft(BaseModel):
+    """Tolerant private shape for an optional provider question."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    prompt: str | None = None
+    options: list[str] | None = None
+    correct_option_index: StrictInt | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "correct_option_index",
+            "correctOptionIndex",
+        ),
+    )
+    explanation: str | None = None
+
+
+class _LessonWireDraft(BaseModel):
+    """Tolerant provider-only shape normalized into ``LessonDraft``."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    content: Any | None = Field(
+        default=None,
+        validation_alias=AliasChoices("content", "lesson"),
+    )
+    activity: Any | None = Field(
+        default=None,
+        validation_alias=AliasChoices("activity", "exercise"),
+    )
+    question: Any | None = None
 
 
 SYSTEM_PROMPT = (
@@ -101,20 +152,97 @@ def _prompt(
 
 
 def _extract(response: Any) -> LessonDraft:
-    blocks = [
-        block
-        for block in getattr(response, "content", ())
-        if getattr(block, "type", None) == "tool_use"
-    ]
-    if len(blocks) != 1:
-        raise ProviderResponseRejected()
-    block = blocks[0]
-    if getattr(block, "name", None) != SUBMIT_LESSON_TOOL:
-        raise ProviderResponseRejected()
+    """Return the first expected tool payload that normalizes safely."""
+    expected_tool_seen = False
+    for block in getattr(response, "content", None) or ():
+        if (
+            getattr(block, "type", None) != "tool_use"
+            or getattr(block, "name", None) != SUBMIT_LESSON_TOOL
+        ):
+            continue
+        expected_tool_seen = True
+        try:
+            return _normalize_wire_lesson(getattr(block, "input", None))
+        except ValueError:
+            continue
+    category = (
+        "no_recoverable_content"
+        if expected_tool_seen
+        else "missing_expected_tool"
+    )
+    logger.warning("provider wire rejected category=%s", category)
+    raise ProviderResponseRejected()
+
+
+def _contains_url(values: list[str]) -> bool:
+    return any(_URL_PATTERN.search(value) is not None for value in values)
+
+
+def _normalize_question(raw: Any) -> AssessmentQuestion | None:
+    if raw is None:
+        return None
     try:
-        return LessonDraft.model_validate(getattr(block, "input", None))
-    except ValueError as error:
-        raise ProviderResponseRejected() from error
+        wire = _QuestionWireDraft.model_validate(raw)
+        prompt = wire.prompt.strip() if wire.prompt is not None else ""
+        explanation = (
+            wire.explanation.strip()
+            if wire.explanation is not None
+            else ""
+        )
+        options = (
+            [option.strip() for option in wire.options]
+            if wire.options is not None
+            else []
+        )
+        if (
+            not prompt
+            or not explanation
+            or len(options) < 2
+            or any(not option for option in options)
+            or wire.correct_option_index is None
+            or wire.correct_option_index < 0
+            or wire.correct_option_index >= len(options)
+        ):
+            logger.warning(
+                "provider wire normalized category=question_discarded"
+            )
+            return None
+        if _contains_url([prompt, explanation, *options]):
+            logger.warning(
+                "provider wire normalized category=question_discarded"
+            )
+            return None
+        return AssessmentQuestion(
+            id=DEFAULT_QUESTION_ID,
+            prompt=prompt,
+            options=options,
+            correct_option_index=wire.correct_option_index,
+            explanation=explanation,
+        )
+    except ValueError:
+        logger.warning("provider wire normalized category=question_discarded")
+        return None
+
+
+def _normalize_wire_lesson(raw: Any) -> LessonDraft:
+    wire = _LessonWireDraft.model_validate(raw)
+    content = wire.content.strip() if isinstance(wire.content, str) else ""
+    if not content or _contains_url([content]):
+        raise ValueError("provider lesson has no safe content")
+
+    activity = (
+        wire.activity.strip()
+        if isinstance(wire.activity, str) and wire.activity.strip()
+        else DEFAULT_ACTIVITY
+    )
+    if _contains_url([activity]):
+        raise ValueError("provider lesson has an unsafe activity")
+
+    return LessonDraft(
+        content=content,
+        activity=activity,
+        question=_normalize_question(wire.question),
+    )
 
 
 async def _create(

@@ -15,6 +15,8 @@ from cloudpath_api.providers.base import ProviderOutcome
 from cloudpath_api.providers.claude_adapt import (
     AdaptationDraft,
     ReinforceNodeDraft,
+    SUBMIT_ADAPTATION_TOOL,
+    _extract,
 )
 from cloudpath_api.store import (
     load_blueprint,
@@ -119,37 +121,176 @@ async def test_claude_forces_id_only_tool_and_prompt_omits_source_urls() -> None
     assert "https://" not in prompt
 
 
+def test_extract_normalizes_adaptation_aliases_and_extra_fields() -> None:
+    response = SimpleNamespace(
+        content=[
+            SimpleNamespace(
+                type="tool_use",
+                name=SUBMIT_ADAPTATION_TOOL,
+                input={
+                    "diagnosis": "Confusión entre acceso y cifrado.",
+                    "rationale": "Conviene reforzar el concepto.",
+                    "ignored": "provider-only",
+                    "operations": [
+                        {
+                            "type": "reinforceNode",
+                            "nodeId": "security-iam-fundamentals",
+                            "masteryDelta": -10,
+                            "ignored": True,
+                        },
+                        {
+                            "type": "insertNode",
+                            "nodeId": "security-compliance-artifact",
+                            "afterNodeId": "security-iam-fundamentals",
+                            "preferredFormat": "text",
+                            "extra": "ignored",
+                        },
+                    ],
+                },
+            )
+        ]
+    )
+
+    draft = _extract(response)
+
+    assert draft.operations[0].type == "reinforce_node"
+    assert draft.operations[0].node_id == "security-iam-fundamentals"
+    assert draft.operations[0].mastery_delta == -10
+    assert draft.operations[1].type == "insert_node"
+    assert draft.operations[1].node_id == "security-compliance-artifact"
+    assert draft.operations[1].after_node_id == "security-iam-fundamentals"
+    assert draft.operations[1].preferred_format == "text"
+    assert draft.model_dump() == {
+        "diagnosis": "Confusión entre acceso y cifrado.",
+        "rationale": "Conviene reforzar el concepto.",
+        "operations": [
+            {
+                "type": "reinforce_node",
+                "node_id": "security-iam-fundamentals",
+                "mastery_delta": -10,
+            },
+            {
+                "type": "insert_node",
+                "node_id": "security-compliance-artifact",
+                "after_node_id": "security-iam-fundamentals",
+                "preferred_format": "text",
+            },
+        ],
+    }
+
+
+def test_extract_uses_first_recoverable_expected_tool() -> None:
+    response = SimpleNamespace(
+        content=[
+            SimpleNamespace(type="text", text="Explicación adicional"),
+            _tool_block(input={"operations": [{"type": "unknown"}]}),
+            _tool_block(name="unknown_tool"),
+            _tool_block(
+                input={
+                    "operations": [
+                        {"type": "unknown"},
+                        {
+                            "type": "reinforce_node",
+                            "node_id": "cloud-value-proposition",
+                            "mastery_delta": -15,
+                        },
+                    ]
+                }
+            ),
+            _tool_block(),
+        ]
+    )
+
+    draft = _extract(response)
+
+    assert [operation.type for operation in draft.operations] == [
+        "reinforce_node"
+    ]
+    assert draft.operations[0].node_id == "cloud-value-proposition"
+    assert draft.diagnosis
+    assert draft.rationale
+
+
+def test_extract_replaces_missing_or_unsafe_prose_with_safe_copy() -> None:
+    sensitive_url = "https://attacker.example/private-response"
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "rationale": f"Consulta {sensitive_url}",
+                    "operations": [
+                        {
+                            "type": "reinforce_node",
+                            "node_id": "cloud-value-proposition",
+                            "mastery_delta": -15,
+                        }
+                    ],
+                    "source_refs": [sensitive_url],
+                }
+            )
+        ]
+    )
+
+    draft = _extract(response)
+
+    assert draft.diagnosis
+    assert draft.rationale
+    assert "http" not in draft.diagnosis.lower()
+    assert "http" not in draft.rationale.lower()
+    assert sensitive_url not in draft.model_dump_json()
+
+
+def test_extract_recovers_from_non_string_prose_and_discards_boolean_delta(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "diagnosis": {"unexpected": "shape"},
+                    "rationale": ["unexpected", "shape"],
+                    "operations": [
+                        {
+                            "type": "reinforce_node",
+                            "node_id": "cloud-value-proposition",
+                            "mastery_delta": True,
+                        },
+                        {
+                            "type": "reinforce_node",
+                            "node_id": "security-iam-fundamentals",
+                            "mastery_delta": -10,
+                        },
+                    ],
+                }
+            )
+        ]
+    )
+
+    draft = _extract(response)
+
+    assert len(draft.operations) == 1
+    assert draft.operations[0].node_id == "security-iam-fundamentals"
+    assert draft.diagnosis
+    assert draft.rationale
+    assert "category=operation_discarded" in caplog.text
+
+
+def test_extract_treats_none_content_as_response_rejection() -> None:
+    with pytest.raises(claude_adapt.ProviderResponseRejected):
+        _extract(SimpleNamespace(content=None))
+
+
 @pytest.mark.parametrize(
     "content",
     [
         [],
-        [_tool_block(), _tool_block()],
         [_tool_block(name="unknown_tool")],
         [_tool_block(input={"diagnosis": "incomplete"})],
-        [
-            _tool_block(
-                input={
-                    **_draft().model_dump(mode="json"),
-                    "source_refs": ["https://attacker.example"],
-                }
-            )
-        ],
-        [
-            _tool_block(
-                input={
-                    **_draft().model_dump(mode="json"),
-                    "rationale": "Consulta https://attacker.example",
-                }
-            )
-        ],
     ],
     ids=[
         "missing",
-        "duplicate",
         "wrong-name",
         "invalid",
-        "source-field",
-        "url-in-prose",
     ],
 )
 async def test_invalid_claude_output_degrades(content: list[Any]) -> None:
@@ -197,6 +338,34 @@ async def test_claude_retries_one_invalid_tool_output_then_accepts_valid() -> No
     assert outcome.state is ProviderState.READY
     assert outcome.attempts == 2
     assert calls == 2
+
+
+async def test_claude_does_not_retry_raw_client_value_error() -> None:
+    calls = 0
+
+    class BrokenMessages:
+        async def create(self, **kwargs: Any) -> SimpleNamespace:
+            nonlocal calls
+            calls += 1
+            raise ValueError("client-side failure is not a response rejection")
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+    )
+    outcome = await claude_adapt.generate_claude_adaptation(
+        settings,
+        _request(),
+        load_blueprint(),
+        load_source_catalog(),
+        client=SimpleNamespace(messages=BrokenMessages()),
+    )
+
+    assert outcome.value is None
+    assert outcome.reason == "error:ValueError"
+    assert outcome.attempts == 1
+    assert calls == 1
 
 
 async def test_claude_timeout_is_not_retried() -> None:

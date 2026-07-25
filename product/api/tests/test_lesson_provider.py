@@ -12,7 +12,10 @@ from cloudpath_api.config import ProviderTimeouts, Settings
 from cloudpath_api.models import AssessmentQuestion, ProviderState
 from cloudpath_api.providers import claude_lesson, minimax_lesson
 from cloudpath_api.providers.base import ProviderOutcome
-from cloudpath_api.providers.claude_lesson import LessonDraft
+from cloudpath_api.providers.claude_lesson import (
+    DEFAULT_ACTIVITY,
+    LessonDraft,
+)
 from cloudpath_api.store import (
     load_blueprint,
     load_demo_profile,
@@ -114,21 +117,220 @@ async def test_claude_request_forces_strict_tool_and_omits_urls(
     assert "https://" not in prompt
 
 
+def test_extract_normalizes_lesson_aliases() -> None:
+    response = SimpleNamespace(
+        content=[
+            SimpleNamespace(
+                type="tool_use",
+                name=claude_lesson.SUBMIT_LESSON_TOOL,
+                input={
+                    "lesson": "IAM controla acceso; KMS administra claves.",
+                    "exercise": "Explica la diferencia con un ejemplo.",
+                    "question": {
+                        "prompt": "¿Qué servicio administra claves?",
+                        "options": ["IAM", "KMS"],
+                        "correctOptionIndex": 1,
+                        "explanation": "KMS administra claves.",
+                        "providerOnly": "ignored",
+                    },
+                    "extra": "ignored",
+                },
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert isinstance(draft, LessonDraft)
+    assert draft.content.startswith("IAM")
+    assert draft.activity == "Explica la diferencia con un ejemplo."
+    assert draft.question is not None
+    assert draft.question.id == claude_lesson.DEFAULT_QUESTION_ID
+    assert draft.question.correct_option_index == 1
+
+
+def test_extract_discards_invalid_optional_question() -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "content": "Una lección válida y acotada.",
+                    "activity": "Compara los dos conceptos.",
+                    "question": {
+                        "prompt": "¿Cuál es correcta?",
+                        "options": ["Primera", "Segunda"],
+                        "correctOptionIndex": 4,
+                        "explanation": "La segunda.",
+                    },
+                }
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.content == "Una lección válida y acotada."
+    assert draft.question is None
+
+
+def test_extract_uses_default_activity_when_missing() -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "content": "Una lección válida sin actividad del proveedor.",
+                    "providerOnly": {"url": "https://ignored.example"},
+                }
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.activity == DEFAULT_ACTIVITY
+
+
+def test_extract_uses_default_activity_for_non_string_provider_value() -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "content": "Una lección válida.",
+                    "activity": {"unexpected": "shape"},
+                }
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.activity == DEFAULT_ACTIVITY
+
+
+def test_extract_uses_first_recoverable_expected_tool() -> None:
+    response = SimpleNamespace(
+        content=[
+            SimpleNamespace(type="text", text="Explicación adicional"),
+            _tool_block(input={"activity": "Falta contenido."}),
+            _tool_block(name="unknown_tool"),
+            _tool_block(
+                input={
+                    "lesson": "Contenido recuperable.",
+                    "exercise": "Actividad recuperable.",
+                }
+            ),
+            _tool_block(),
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.content == "Contenido recuperable."
+    assert draft.activity == "Actividad recuperable."
+
+
+def test_extract_discards_question_with_url_without_losing_lesson() -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "content": "Contenido válido.",
+                    "activity": "Actividad válida.",
+                    "question": {
+                        "prompt": "Consulta https://attacker.example",
+                        "options": ["Primera", "Segunda"],
+                        "correctOptionIndex": 0,
+                        "explanation": "Primera.",
+                    },
+                }
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.question is None
+
+
+def test_extract_keeps_question_identity_server_owned_and_strips_text() -> None:
+    response = SimpleNamespace(
+        content=[
+            _tool_block(
+                input={
+                    "content": "Contenido válido.",
+                    "activity": "Actividad válida.",
+                    "question": {
+                        "id": "https://attacker.example/provider-owned",
+                        "prompt": "  ¿Qué servicio administra claves?  ",
+                        "options": ["  IAM  ", "  KMS  "],
+                        "correctOptionIndex": 1,
+                        "explanation": "  KMS administra claves.  ",
+                    },
+                }
+            )
+        ]
+    )
+
+    draft = claude_lesson._extract(response)
+
+    assert draft.question is not None
+    assert draft.question.id == claude_lesson.DEFAULT_QUESTION_ID
+    assert draft.question.prompt == "¿Qué servicio administra claves?"
+    assert draft.question.options == ["IAM", "KMS"]
+    assert "attacker.example" not in draft.model_dump_json()
+
+
+def test_extract_discards_blank_question_and_non_http_urls(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for question in (
+        {
+            "prompt": "   ",
+            "options": ["Primera", "Segunda"],
+            "correctOptionIndex": 0,
+            "explanation": "   ",
+        },
+        {
+            "prompt": "Consulta ftp://attacker.example",
+            "options": ["Primera", "Segunda"],
+            "correctOptionIndex": 0,
+            "explanation": "Primera.",
+        },
+        {
+            "prompt": "¿Cuál es correcta?",
+            "options": ["Primera", "Segunda"],
+            "correctOptionIndex": True,
+            "explanation": "La segunda.",
+        },
+    ):
+        draft = claude_lesson._extract(
+            SimpleNamespace(
+                content=[
+                    _tool_block(
+                        input={
+                            "content": "Contenido válido.",
+                            "activity": "Actividad válida.",
+                            "question": question,
+                        }
+                    )
+                ]
+            )
+        )
+        assert draft.question is None
+
+    assert "category=question_discarded" in caplog.text
+
+
+def test_extract_treats_none_content_as_response_rejection() -> None:
+    with pytest.raises(claude_lesson.ProviderResponseRejected):
+        claude_lesson._extract(SimpleNamespace(content=None))
+
+
 @pytest.mark.parametrize(
     "content",
     [
         [],
-        [_tool_block(), _tool_block()],
         [_tool_block(name="unknown_tool")],
-        [_tool_block(input={"content": "incomplete"})],
-        [
-            _tool_block(
-                input={
-                    **_draft().model_dump(mode="json", by_alias=True),
-                    "url": "https://attacker.example",
-                }
-            )
-        ],
         [
             _tool_block(
                 input={
@@ -140,10 +342,7 @@ async def test_claude_request_forces_strict_tool_and_omits_urls(
     ],
     ids=[
         "missing",
-        "duplicate",
         "wrong-name",
-        "invalid",
-        "extra-url-field",
         "url-in-prose",
     ],
 )
@@ -194,6 +393,35 @@ async def test_claude_retries_one_invalid_tool_output_then_accepts_valid() -> No
     assert outcome.state is ProviderState.READY
     assert outcome.attempts == 2
     assert calls == 2
+
+
+async def test_claude_does_not_retry_raw_client_value_error() -> None:
+    calls = 0
+
+    class BrokenMessages:
+        async def create(self, **kwargs: Any) -> SimpleNamespace:
+            nonlocal calls
+            calls += 1
+            raise ValueError("client-side failure is not a response rejection")
+
+    node, refs, profile = _inputs()
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+    )
+    outcome = await claude_lesson.generate_claude_lesson(
+        settings,
+        node,
+        refs,
+        profile,
+        client=SimpleNamespace(messages=BrokenMessages()),
+    )
+
+    assert outcome.value is None
+    assert outcome.reason == "error:ValueError"
+    assert outcome.attempts == 1
+    assert calls == 1
 
 
 async def test_claude_timeout_is_not_retried() -> None:
