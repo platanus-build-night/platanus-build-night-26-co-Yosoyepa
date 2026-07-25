@@ -21,6 +21,7 @@ SESSION_HEADER = "x-cloudpath-session"
 
 class BudgetKind(StrEnum):
     INTERVIEW_QUESTION = "interview_question"
+    VOICE_SESSION = "voice_session"
     CLAUDE_CALL = "claude_call"
     MCP_QUERY = "mcp_query"
 
@@ -51,6 +52,7 @@ class SessionBudgetTracker:
     def _limit(self, kind: BudgetKind) -> int:
         return {
             BudgetKind.INTERVIEW_QUESTION: self._budget.max_interview_questions,
+            BudgetKind.VOICE_SESSION: self._budget.max_voice_sessions,
             BudgetKind.CLAUDE_CALL: self._budget.max_claude_calls,
             BudgetKind.MCP_QUERY: self._budget.max_mcp_queries,
         }[kind]
@@ -93,3 +95,46 @@ class SessionBudgetTracker:
                 self._sessions.clear()
             else:
                 self._sessions.pop(session_id, None)
+
+
+class GlobalBudgetExceeded(Exception):
+    """The process-wide voice token cap is spent."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"global voice token budget exhausted (limit {limit})")
+        self.limit = limit
+
+
+class GlobalVoiceBudget:
+    """Process-wide cap on minted voice tokens.
+
+    The per-session tracker is keyed by `x-cloudpath-session`, a value the
+    browser chooses, so a client rotating ids would sidestep it. This counter
+    is keyed by nothing the client controls. In-memory like the session
+    tracker: a restart resets it, which is acceptable at demo scale.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._lock = Lock()
+        self._used = 0
+
+    @property
+    def limit(self) -> int:
+        return self._limit
+
+    def remaining(self) -> int:
+        with self._lock:
+            return max(0, self._limit - self._used)
+
+    def spend(self, amount: int = 1) -> int:
+        """Consume `amount` units or raise `GlobalBudgetExceeded`."""
+        with self._lock:
+            if self._used + amount > self._limit:
+                raise GlobalBudgetExceeded(self._limit)
+            self._used += amount
+            return self._limit - self._used
+
+    def reset(self) -> None:
+        with self._lock:
+            self._used = 0
