@@ -278,4 +278,4 @@ async def test_personalized_lesson_deadlines_fit_frontend_window(
 
     assert [
         (call["warn_s"], call["hard_s"]) for call in captured
-    ] == [(5.0, 25.0), (4.0, 8.0)]
+    ] == [(5.0, 25.0), (4.0, 25.0)]

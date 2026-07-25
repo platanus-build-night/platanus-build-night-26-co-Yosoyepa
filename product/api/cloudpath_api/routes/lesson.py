@@ -48,9 +48,16 @@ async def get_lesson(
     claude_planner: ClaudeLessonPlannerDep,
     minimax_planner: MiniMaxLessonPlannerDep,
 ) -> LessonResponse:
-    def allow_provider() -> bool:
+    def allow_claude() -> bool:
         try:
-            budget.spend(session_id, BudgetKind.CLAUDE_CALL)
+            budget.spend(session_id, BudgetKind.CLAUDE_LESSON)
+        except BudgetExceeded:
+            return False
+        return True
+
+    def allow_minimax() -> bool:
+        try:
+            budget.spend(session_id, BudgetKind.MINIMAX_LESSON)
         except BudgetExceeded:
             return False
         return True
@@ -58,7 +65,8 @@ async def get_lesson(
     response = await lesson_service.build_lesson_response(
         request,
         settings=settings,
-        allow_provider=allow_provider,
+        allow_claude=allow_claude,
+        allow_minimax=allow_minimax,
         claude_planner=claude_planner,
         minimax_planner=minimax_planner,
     )

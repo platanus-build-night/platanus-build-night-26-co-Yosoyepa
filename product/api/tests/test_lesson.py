@@ -215,6 +215,39 @@ def test_claude_failure_falls_back_to_minimax() -> None:
     assert body["degraded"] is False
 
 
+def test_exhausted_claude_lesson_budget_does_not_block_minimax() -> None:
+    calls: list[str] = []
+
+    async def claude_planner(*args):
+        calls.append("claude")
+        return _outcome(_draft())
+
+    async def minimax_planner(*args):
+        calls.append("minimax")
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key="test-only-not-a-real-key",
+        budget=SessionBudget(
+            max_claude_lesson_calls=0,
+            max_minimax_lesson_calls=1,
+        ),
+    )
+    node_id = load_blueprint().nodes[0].id
+    response = _post(
+        _client(settings, claude_planner, minimax_planner),
+        node_id,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "minimax"
+    assert response.json()["degraded"] is False
+    assert calls == ["minimax"]
+
+
 def test_exhausted_provider_budget_returns_local_200() -> None:
     calls = 0
 
@@ -228,7 +261,10 @@ def test_exhausted_provider_budget_returns_local_200() -> None:
         demo_mode=False,
         anthropic_api_key="test-only-not-a-real-key",
         minimax_api_key="test-only-not-a-real-key",
-        budget=SessionBudget(max_claude_calls=0),
+        budget=SessionBudget(
+            max_claude_lesson_calls=0,
+            max_minimax_lesson_calls=0,
+        ),
     )
     response = _post(_client(settings, planner, planner), load_blueprint().nodes[0].id)
 

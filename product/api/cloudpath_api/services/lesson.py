@@ -154,7 +154,8 @@ async def build_lesson_response(
     request: LessonRequest,
     *,
     settings: Settings,
-    allow_provider: ProviderAllowance = _deny_provider,
+    allow_claude: ProviderAllowance = _deny_provider,
+    allow_minimax: ProviderAllowance = _deny_provider,
     claude_planner: LessonPlanner = generate_claude_lesson,
     minimax_planner: LessonPlanner = generate_minimax_lesson,
 ) -> LessonResponse | None:
@@ -164,7 +165,7 @@ async def build_lesson_response(
         return None
     refs = _source_refs(node.id)
 
-    if settings.claude_configured and allow_provider():
+    if settings.claude_configured and allow_claude():
         outcome = await claude_planner(settings, node, refs, request.profile)
         if outcome.value is not None:
             return LessonResponse(
@@ -173,7 +174,7 @@ async def build_lesson_response(
                 source=ProviderName.CLAUDE.value,
             )
 
-    if settings.minimax_configured and allow_provider():
+    if settings.minimax_configured and allow_minimax():
         outcome = await minimax_planner(settings, node, refs, request.profile)
         if outcome.value is not None:
             return LessonResponse(

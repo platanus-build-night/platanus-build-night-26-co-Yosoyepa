@@ -49,7 +49,7 @@ class ProviderTimeouts(BaseModel):
     claude_lesson_warn_s: float = 5.0
     claude_lesson_hard_s: float = 25.0
     minimax_lesson_warn_s: float = 4.0
-    minimax_lesson_hard_s: float = 8.0
+    minimax_lesson_hard_s: float = 25.0
     aws_mcp_warn_s: float = 4.0
     aws_mcp_hard_s: float = 8.0
 
@@ -74,6 +74,11 @@ class SessionBudget(BaseModel):
     # cost envelope as Claude. It never shares Claude's counter.
     max_minimax_profile_calls: int = 1
     max_minimax_profile_calls_global: int = 25
+    # Lesson providers have independent budgets so a Claude timeout can never
+    # consume or block the MiniMax fallback attempt for the same lesson.
+    max_claude_lesson_calls: int = 10
+    max_minimax_lesson_calls: int = 10
+    # Later adaptive-route diagnoses keep their own smaller envelope.
     max_claude_calls: int = 3
     max_mcp_queries: int = 2
     ttl_seconds: int = 3600
