@@ -10,8 +10,8 @@ Hardening, in request order:
 1. `Origin` must be present and allowlisted (403 otherwise). CORS alone does
    not bind the minted token to an origin — see `cloudpath_api.origin`.
 2. One `voice_session` budget unit per session (429 when exhausted). One
-   token per interview; the six questions live inside the session, and the
-   token's two uses cover a reconnect, not a second interview.
+   single-use token per interview; the six questions and reconnects live inside
+   the resumable Gemini Live session.
 3. One process-wide global voice unit (429 when exhausted), so rotating the
    browser-chosen session id cannot bypass the USD 10 budget.
 
