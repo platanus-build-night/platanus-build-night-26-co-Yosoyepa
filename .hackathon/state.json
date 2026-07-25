@@ -116,10 +116,43 @@
       "verifiedAt": "2026-07-25T00:25:44.529Z",
       "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
       "workspaceFingerprint": "7ec85fde48e66612fe4ae69817a794fe732963fec06b80a9b57add63b6c0c39a"
+    },
+    {
+      "id": "2026-07-25T00-59-32-222Z",
+      "command": [
+        "pnpm",
+        "api:test"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:59:32.222Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "6e48ef4388eea1fb4eb67de386a8d9c599dff3c7c9e7e7409740407132f6eb39"
+    },
+    {
+      "id": "2026-07-25T00-59-34-048Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:59:34.049Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "6e48ef4388eea1fb4eb67de386a8d9c599dff3c7c9e7e7409740407132f6eb39"
+    },
+    {
+      "id": "2026-07-25T00-59-39-613Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:59:39.613Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "6e48ef4388eea1fb4eb67de386a8d9c599dff3c7c9e7e7409740407132f6eb39"
     }
   ],
   "createdAt": "2026-07-24T21:40:16.579Z",
-  "updatedAt": "2026-07-25T00:25:44.531Z",
+  "updatedAt": "2026-07-25T00:59:39.614Z",
   "capabilityDecision": {
     "status": "decided",
     "selectedArchitecture": "frontend-first-contracts",
