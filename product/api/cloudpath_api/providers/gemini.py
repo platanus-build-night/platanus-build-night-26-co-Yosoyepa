@@ -12,18 +12,22 @@ whole transport can be swapped (or faked in tests) behind one function.
 
 Request shape is VERIFIED against the official guide
 `https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens`
-(last updated 2026-07-23, fetched 2026-07-25), which shows:
+(last updated 2026-07-23, fetched 2026-07-25) and a real Free Tier smoke:
 
   - `POST https://generativelanguage.googleapis.com/v1beta/auth_tokens`,
     key in the `x-goog-api-key` header, never in the URL.
-  - Request fields `uses`, `expireTime`, `newSessionExpireTime` (RFC 3339),
-    and `liveConnectConstraints` (`model` formatted `models/{model}` plus a
-    Live connect `config`).
+  - Request fields `uses`, `expireTime`, `newSessionExpireTime` (RFC 3339).
+  - The 2026-07-23 guide documents `liveConnectConstraints`, but a sanitized
+    2026-07-24 Free Tier smoke returned HTTP 400 `INVALID_ARGUMENT` for that
+    field and HTTP 200 for `bidiGenerateContentSetup`, so the compatible
+    `bidiGenerateContentSetup` representation is what we send. The newer
+    field is not claimed retired; migration is tracked until the real
+    service accepts it.
   - The minted token is the `name` field of the response, and the browser
     uses it as its Live API key against API version `v1beta` only.
 
 The security-critical detail: the token is locked to the
-`liveConnectConstraints` sent here. Model, response modality, system
+`bidiGenerateContentSetup` sent here. Model, response modality, system
 instruction, and transcription are fixed server-side; a compromised client
 cannot repoint the token at another model or replace the interview
 instruction. `fieldMask` is deliberately absent so the constraint set below
@@ -57,9 +61,9 @@ AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
 
 # One use, not two. A minted token starts exactly one Live session; a failed
 # WebSocket handshake does not get a free second attempt on the same
-# credential. In-session reconnects are covered by `sessionResumption`, which
-# lets the client resume the session with the same token without consuming
-# another use. Risk-review decision: smaller blast radius for a leaked token.
+# credential. The interview rides one uninterrupted connection; if it drops,
+# the client continues through the written interview instead of resuming.
+# Risk-review decision: smaller blast radius for a leaked token.
 TOKEN_MAX_USES = 1
 
 # The browser must open the connection within this window, or the token is
@@ -98,30 +102,28 @@ def _build_auth_token_request(settings: Settings, now: datetime) -> dict[str, An
     """Build the `auth_tokens.create` request body.
 
     `fieldMask` is deliberately absent: that is what makes the
-    `liveConnectConstraints` below authoritative over whatever the browser
-    sends on connect.
+    `bidiGenerateContentSetup` below authoritative over whatever the browser
+    sends on connect. `sessionResumption` is omitted in this fully
+    constrained MVP: the interview uses one uninterrupted connection and a
+    drop degrades to the written interview. Resumable sessions are deferred
+    to a separate partial-`fieldMask` spike with a real WebSocket
+    disconnect/resume test.
     """
     return {
         "uses": TOKEN_MAX_USES,
         "expireTime": _rfc3339(now + SESSION_LIFETIME),
         "newSessionExpireTime": _rfc3339(now + NEW_SESSION_WINDOW),
-        "liveConnectConstraints": {
+        "bidiGenerateContentSetup": {
             "model": f"models/{settings.gemini_live_model}",
-            "config": {
-                "responseModalities": ["AUDIO"],
-                # Lets the client re-establish a dropped connection within the
-                # session without spending another token use; this is what
-                # makes `uses: 1` survivable on flaky venue Wi-Fi.
-                "sessionResumption": {},
-                "systemInstruction": {
-                    "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
-                },
-                # The profile step needs the interview as text. Transcription
-                # runs in the browser-to-Gemini session; CloudPath never
-                # receives, logs, or stores the audio or the transcript.
-                "inputAudioTranscription": {},
-                "outputAudioTranscription": {},
+            "generationConfig": {"responseModalities": ["AUDIO"]},
+            "systemInstruction": {
+                "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
             },
+            # The profile step needs the interview as text. Transcription
+            # runs in the browser-to-Gemini session; CloudPath never
+            # receives, logs, or stores the audio or the transcript.
+            "inputAudioTranscription": {},
+            "outputAudioTranscription": {},
         },
     }
 
