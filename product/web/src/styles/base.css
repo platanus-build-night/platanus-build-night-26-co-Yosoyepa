@@ -85,14 +85,8 @@ a {
 }
 
 .brand-mark {
-  display: grid;
   width: 2rem;
   height: 2rem;
-  place-items: center;
-  border: 1px solid rgb(34 211 238 / 0.38);
-  border-radius: 0.65rem;
-  background: rgb(34 211 238 / 0.08);
-  color: #22d3ee;
 }
 
 .icon-link {

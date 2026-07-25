@@ -105,4 +105,39 @@ describe("sessionReducer", () => {
     expect(next.lastAdaptation?.source).toBe("deterministic");
     expect(next.providerMode).toBe("degraded");
   });
+
+  it("clears stale adaptation provenance when a new attempt starts", () => {
+    const decision: AdaptationDecision = {
+      requestRouteVersion: 1,
+      diagnosis: "Anterior",
+      rationale: "Anterior",
+      operations: [],
+    };
+    const state: SessionState = {
+      ...initialSessionState,
+      route: demoRoute,
+      lastAdaptation: {
+        decision,
+        routeBefore: demoRoute,
+        routeAfter: { ...demoRoute, routeVersion: 2 },
+        degraded: true,
+        source: "deterministic",
+      },
+    };
+
+    const next = sessionReducer(state, {
+      type: "attempt/recorded",
+      payload: {
+        nodeId: "security-iam-fundamentals",
+        answer: "KMS",
+        correct: false,
+        confidence: "high",
+        responseTimeMs: 12,
+        hintsUsed: 0,
+        createdAt: "2026-07-24T22:00:00Z",
+      },
+    });
+
+    expect(next.lastAdaptation).toBeNull();
+  });
 });

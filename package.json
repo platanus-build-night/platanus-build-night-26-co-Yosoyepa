@@ -30,6 +30,7 @@
     "web:contracts:check": "pnpm --dir product/web contracts:check",
     "web:typecheck": "pnpm --dir product/web typecheck",
     "web:test": "pnpm --dir product/web test",
-    "web:build": "pnpm --dir product/web build"
+    "web:build": "pnpm --dir product/web build",
+    "smoke": "pnpm --dir product/web smoke"
   }
 }

@@ -33,11 +33,18 @@ export function sessionReducer(
       return {
         ...state,
         attempts: [...state.attempts.slice(-5), action.payload],
+        lastAdaptation: null,
+        localSignal: null,
       };
     case "route/local-signal":
       return { ...state, localSignal: action.payload };
     case "route/replaced":
-      return { ...state, route: action.payload };
+      return {
+        ...state,
+        route: action.payload,
+        lastAdaptation: null,
+        localSignal: null,
+      };
     case "adaptation/applied":
       if (
         state.route === null ||

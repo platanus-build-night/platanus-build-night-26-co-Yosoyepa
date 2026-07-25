@@ -27,6 +27,46 @@
   color: #94a3b8;
 }
 
+.route-next-step {
+  display: grid;
+  margin-top: 1.5rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  border: 1px solid rgb(34 211 238 / 0.36);
+  border-radius: 1rem;
+  padding: 0.9rem;
+  background:
+    linear-gradient(110deg, rgb(34 211 238 / 0.08), transparent 50%),
+    rgb(15 23 42 / 0.72);
+}
+
+.route-next-step__icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid rgb(34 211 238 / 0.3);
+  border-radius: 0.8rem;
+  color: var(--color-signal);
+}
+
+.route-next-step div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.route-next-step div > span,
+.route-next-step small {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.route-next-step strong {
+  font-family: var(--font-display);
+}
+
 .route-page__empty {
   display: grid;
   gap: 1.25rem;
@@ -41,6 +81,20 @@
 
 .learning-map {
   margin-top: 1.75rem;
+}
+
+@media (max-width: 40rem) {
+  .route-page {
+    width: min(100% - 1.25rem, 80rem);
+  }
+
+  .route-next-step {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .route-next-step .button {
+    grid-column: 1 / -1;
+  }
 }
 
 .learning-map__toolbar {

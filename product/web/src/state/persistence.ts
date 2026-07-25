@@ -45,11 +45,11 @@ export function toPersistedSession(state: SessionState): PersistedSession {
 export function readPersistedSession(
   storage: Pick<Storage, "getItem">,
 ): PersistedSession | null {
-  const raw = storage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return null;
-  }
   try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
     const parsed: unknown = JSON.parse(raw);
     return isPersistedSession(parsed) ? parsed : null;
   } catch {
@@ -61,5 +61,9 @@ export function writePersistedSession(
   storage: Pick<Storage, "setItem">,
   state: SessionState,
 ): void {
-  storage.setItem(STORAGE_KEY, JSON.stringify(toPersistedSession(state)));
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(toPersistedSession(state)));
+  } catch {
+    // Storage can be unavailable in private modes; the in-memory session stays valid.
+  }
 }

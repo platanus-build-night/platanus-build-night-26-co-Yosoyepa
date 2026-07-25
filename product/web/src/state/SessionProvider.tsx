@@ -27,15 +27,22 @@ interface SessionContextValue {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-export function SessionProvider({ children }: PropsWithChildren) {
-  const [state, dispatch] = useReducer(sessionReducer, initialSessionState);
+function restoreSession(initialState: SessionState): SessionState {
+  const restored = readPersistedSession(window.localStorage);
+  return restored
+    ? sessionReducer(initialState, {
+        type: "session/restored",
+        payload: restored,
+      })
+    : initialState;
+}
 
-  useEffect(() => {
-    const restored = readPersistedSession(window.localStorage);
-    if (restored) {
-      dispatch({ type: "session/restored", payload: restored });
-    }
-  }, []);
+export function SessionProvider({ children }: PropsWithChildren) {
+  const [state, dispatch] = useReducer(
+    sessionReducer,
+    initialSessionState,
+    restoreSession,
+  );
 
   useEffect(() => {
     writePersistedSession(window.localStorage, state);

@@ -34,6 +34,16 @@ describe("session persistence", () => {
     expect(storage.getItem).toHaveBeenCalledWith(STORAGE_KEY);
   });
 
+  it("returns null when browser storage is unavailable", () => {
+    const storage = {
+      getItem: vi.fn(() => {
+        throw new DOMException("Blocked", "SecurityError");
+      }),
+    };
+
+    expect(readPersistedSession(storage)).toBeNull();
+  });
+
   it("restores a version-one snapshot", () => {
     const snapshot = {
       schemaVersion: 1,

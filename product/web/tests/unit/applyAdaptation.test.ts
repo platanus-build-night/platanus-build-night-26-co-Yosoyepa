@@ -131,3 +131,21 @@ describe("applyAdaptation", () => {
     expect(applyAdaptation(route, unknownAnchor)).toBe(route);
   });
 });
+
+describe("createFallbackDecision", () => {
+  it("uses a generic mastery adjustment outside the judged IAM misconception", () => {
+    const decision = createFallbackDecision(3, {
+      nodeId: "cloud-value-proposition",
+      masteryDelta: 12,
+      kind: "advance",
+    });
+
+    expect(decision.operations).toEqual([
+      {
+        type: "reinforce_node",
+        nodeId: "cloud-value-proposition",
+        masteryDelta: 12,
+      },
+    ]);
+  });
+});

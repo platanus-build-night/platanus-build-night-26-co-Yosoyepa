@@ -2,11 +2,36 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { cloudpathApi } from "../api/cloudpath";
-import type { Lesson } from "../contracts/generated/contracts";
+import type {
+  LearnerProfile,
+  Lesson,
+  LessonResponse,
+} from "../contracts/generated/contracts";
 import { getFallbackLesson } from "../features/lesson/lessonFallback";
 import { LessonView } from "../features/lesson/LessonView";
 import "../features/lesson/lesson.css";
 import { useSession } from "../state/SessionProvider";
+
+const lessonRequests = new Map<string, Promise<LessonResponse>>();
+
+function requestLesson(
+  profile: LearnerProfile,
+  nodeId: string,
+): Promise<LessonResponse> {
+  const key = `${nodeId}:${profile.experienceLevel}:${profile.weeklyMinutes}:${profile.preferredFormats.join(",")}`;
+  const existing = lessonRequests.get(key);
+  if (existing) {
+    return existing;
+  }
+  const request = cloudpathApi
+    .lesson({ profile, nodeId })
+    .catch((error: unknown) => {
+      lessonRequests.delete(key);
+      throw error;
+    });
+  lessonRequests.set(key, request);
+  return request;
+}
 
 export default function LessonPage() {
   const { nodeId = "" } = useParams();
@@ -32,8 +57,7 @@ export default function LessonPage() {
       }
     }, 4_000);
 
-    void cloudpathApi
-      .lesson({ profile: state.profile, nodeId })
+    void requestLesson(state.profile, nodeId)
       .then((response) => {
         if (!active) {
           return;

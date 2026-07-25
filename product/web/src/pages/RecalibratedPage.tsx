@@ -13,6 +13,7 @@ import type {
 import { applyAdaptation } from "../features/route/applyAdaptation";
 import { createFallbackDecision } from "../features/route/createFallbackDecision";
 import { useSession } from "../state/SessionProvider";
+import type { LocalSignal } from "../state/sessionTypes";
 import "./recalibrated.css";
 
 type AdaptationResult = AdaptResponse & {
@@ -29,6 +30,7 @@ function requestAdaptation(
   profile: NonNullable<ReturnType<typeof useSession>["state"]["profile"]>,
   route: RouteState,
   attempt: Attempt,
+  localSignal: LocalSignal | null,
 ): Promise<AdaptationResult> {
   const key = adaptationKey(route, attempt);
   const existing = pendingAdaptations.get(key);
@@ -46,7 +48,10 @@ function requestAdaptation(
     .then((response) => response as AdaptationResult)
     .catch(
       (): AdaptationResult => ({
-        decision: createFallbackDecision(route.routeVersion),
+        decision: createFallbackDecision(
+          route.routeVersion,
+          localSignal ?? undefined,
+        ),
         degraded: true,
         source: "deterministic",
         failedOnline: true,
@@ -88,7 +93,12 @@ export default function RecalibratedPage() {
     const routeBefore = state.route;
     const startedAt = performance.now();
 
-    void requestAdaptation(state.profile, routeBefore, latestAttempt).then(
+    void requestAdaptation(
+      state.profile,
+      routeBefore,
+      latestAttempt,
+      state.localSignal,
+    ).then(
       (response) => {
         if (!current) {
           return;
@@ -140,6 +150,7 @@ export default function RecalibratedPage() {
     dispatch,
     latestAttempt,
     state.lastAdaptation,
+    state.localSignal,
     state.profile,
     state.route,
   ]);
@@ -167,6 +178,14 @@ export default function RecalibratedPage() {
     return <Navigate replace to="/route" />;
   }
 
+  const isJudgedMisconception =
+    latestAttempt.nodeId === "security-iam-fundamentals" &&
+    !latestAttempt.correct &&
+    latestAttempt.confidence === "high";
+  const adjustedNode = applied?.routeAfter.nodes.find(
+    (node) => node.id === latestAttempt.nodeId,
+  );
+
   const keepPreviousRoute = () => {
     if (!applied) {
       return;
@@ -180,16 +199,29 @@ export default function RecalibratedPage() {
       <header className="recalibrated-heading">
         <span className="eyebrow">
           <Sparkles size={14} aria-hidden="true" />
-          Señal detectada · confianza alta
+          Señal detectada ·{" "}
+          {latestAttempt.confidence === "high"
+            ? "confianza alta"
+            : "confianza baja"}
         </span>
         <h1 id="recalibrated-title">
-          No fallaste la ruta.
-          <span> La ruta aprendió de ti.</span>
+          {isJudgedMisconception
+            ? "No fallaste la ruta."
+            : latestAttempt.correct
+              ? "Confirmaste el concepto."
+              : "Detectamos una duda útil."}
+          <span>
+            {isJudgedMisconception
+              ? " La ruta aprendió de ti."
+              : " El camino cambió contigo."}
+          </span>
         </h1>
         <p>
-          Confundiste control de acceso con cifrado. Insertamos una comparación
-          corta entre IAM y KMS antes de que el concepto se convierta en una
-          laguna.
+          {isJudgedMisconception
+            ? "Confundiste control de acceso con cifrado. Insertamos una comparación corta entre IAM y KMS antes de que el concepto se convierta en una laguna."
+            : latestAttempt.correct
+              ? "Tu respuesta fue correcta. Actualizamos el dominio de este paso y conservamos la siguiente parte de la ruta."
+              : "Tu nivel de confianza indicó que conviene reforzar este paso antes de continuar."}
         </p>
       </header>
 
@@ -243,33 +275,42 @@ export default function RecalibratedPage() {
               </small>
             </article>
             <ArrowRight className="route-diff-arrow" aria-hidden="true" />
-            <article className="route-diff-card route-diff-inserted">
-              <span>Intervención insertada</span>
+            <article
+              className={`route-diff-card ${
+                insertedNode ? "route-diff-inserted" : "route-diff-updated"
+              }`}
+            >
+              <span>
+                {insertedNode ? "Intervención insertada" : "Dominio actualizado"}
+              </span>
               <strong>
                 {insertedNode?.type === "insert_node"
                   ? insertedNode.node.title
-                  : "IAM frente a KMS"}
+                  : adjustedNode?.title}
               </strong>
               <small>
                 {insertedNode?.type === "insert_node"
                   ? `${insertedNode.node.durationMinutes} min · ${insertedNode.node.format}`
-                  : "12 min · video"}
+                  : `${adjustedNode?.mastery ?? 0}% de dominio`}
               </small>
             </article>
           </div>
 
           <div className="recalibrated-actions">
-            <Link
-              className="button button-primary"
-              to={`/lesson/${
-                insertedNode?.type === "insert_node"
-                  ? insertedNode.node.id
-                  : "security-iam-vs-kms"
-              }`}
-            >
-              Iniciar práctica guiada
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
+            {insertedNode?.type === "insert_node" ? (
+              <Link
+                className="button button-primary"
+                to={`/lesson/${insertedNode.node.id}`}
+              >
+                Iniciar práctica guiada
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link className="button button-primary" to="/route">
+                Volver a mi ruta
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            )}
             <button
               className="button button-quiet"
               type="button"

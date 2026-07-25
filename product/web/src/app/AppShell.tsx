@@ -1,4 +1,4 @@
-import { Cloud, Code2 } from "lucide-react";
+import { Code2 } from "lucide-react";
 import { Link, Outlet } from "react-router-dom";
 
 export function AppShell() {
@@ -9,9 +9,13 @@ export function AppShell() {
       </a>
       <header className="site-header">
         <Link className="brand" to="/" aria-label="CloudPath, inicio">
-          <span className="brand-mark" aria-hidden="true">
-            <Cloud size={18} strokeWidth={1.75} />
-          </span>
+          <img
+            className="brand-mark"
+            src="/brand/cloudpath-mark.svg"
+            alt=""
+            width={32}
+            height={32}
+          />
           <span>CloudPath</span>
         </Link>
         <nav aria-label="Navegación principal">

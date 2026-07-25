@@ -271,6 +271,24 @@ function ScrubScene({ target }: { target: RefObject<HTMLElement | null> }) {
         focusable="false"
         role="presentation"
       >
+        <g className="ignition-ghost">
+          {IGNITION_EDGES.filter(
+            (edge) => edge.kind === "base",
+          ).map((edge) => (
+            <path className="ignition-edge" d={edge.d} key={`ghost-${edge.id}`} />
+          ))}
+          {IGNITION_NODES.filter(
+            (node) => node.tone !== "inserted",
+          ).map((node) => (
+            <NodeGlyph
+              key={`ghost-${node.id}`}
+              node={node}
+              cx={node.cx}
+              cy={node.cy}
+              mastered={false}
+            />
+          ))}
+        </g>
         <g>
           {staticEdges.map((edge) => (
             <ScrubEdge

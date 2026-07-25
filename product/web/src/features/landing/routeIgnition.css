@@ -70,6 +70,18 @@
   stroke-linecap: round;
 }
 
+.ignition-ghost {
+  opacity: 0.42;
+}
+
+.ignition-ghost .ignition-node rect {
+  fill: rgb(15 23 42 / 0.48);
+}
+
+.ignition-ghost .ignition-node text {
+  fill: #8797b0;
+}
+
 .ignition-edge--violet {
   stroke: #8b5cf6;
 }
