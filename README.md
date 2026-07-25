@@ -7,6 +7,8 @@
 **Tu copiloto de voz para construir una ruta personalizada hacia AWS Cloud
 Practitioner.**
 
+**Aplicación desplegada:** [cloudpath-front.vercel.app](https://cloudpath-front.vercel.app/)
+
 CloudPath entrevista al estudiante por voz, identifica su disponibilidad,
 preferencias y brechas, y genera un mapa visual de aprendizaje. Después de cada
 microlección y evaluación, la ruta se recalibra de forma visible y explica por
