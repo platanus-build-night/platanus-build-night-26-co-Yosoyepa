@@ -164,7 +164,36 @@ async def test_invalid_claude_tool_output_degrades(content: list[Any]) -> None:
 
     assert outcome.value is None
     assert outcome.state is ProviderState.UNAVAILABLE
-    assert outcome.attempts == 1
+    assert outcome.attempts == 2
+
+
+async def test_claude_retries_one_invalid_tool_output_then_accepts_valid() -> None:
+    calls = 0
+
+    class RecoveringMessages:
+        async def create(self, **kwargs: Any) -> SimpleNamespace:
+            nonlocal calls
+            calls += 1
+            return SimpleNamespace(content=[] if calls == 1 else [_tool_block()])
+
+    node, refs, profile = _inputs()
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+    )
+    outcome = await claude_lesson.generate_claude_lesson(
+        settings,
+        node,
+        refs,
+        profile,
+        client=SimpleNamespace(messages=RecoveringMessages()),
+    )
+
+    assert outcome.value == _draft()
+    assert outcome.state is ProviderState.READY
+    assert outcome.attempts == 2
+    assert calls == 2
 
 
 async def test_claude_timeout_is_not_retried() -> None:
@@ -277,5 +306,14 @@ async def test_personalized_lesson_deadlines_fit_frontend_window(
     )
 
     assert [
-        (call["warn_s"], call["hard_s"]) for call in captured
-    ] == [(5.0, 25.0), (4.0, 25.0)]
+        (
+            call["warn_s"],
+            call["hard_s"],
+            call["retry"],
+            call["retry_for"],
+        )
+        for call in captured
+    ] == [
+        (5.0, 25.0, True, (ValueError,)),
+        (4.0, 25.0, True, (ValueError,)),
+    ]

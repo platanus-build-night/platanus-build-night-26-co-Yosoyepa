@@ -215,5 +215,6 @@ async def generate_claude_adaptation(
         provider=ProviderName.CLAUDE.value,
         warn_s=settings.timeouts.claude_adapt_warn_s,
         hard_s=settings.timeouts.claude_adapt_hard_s,
-        retry=False,
+        retry=True,
+        retry_for=(ValueError,),
     )

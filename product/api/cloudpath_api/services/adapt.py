@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 
 from cloudpath_api.adaptation import (
@@ -47,6 +48,8 @@ AdaptationPlanner = Callable[
     Awaitable[ProviderOutcome[AdaptationDraft]],
 ]
 ProviderAllowance = Callable[[], bool]
+
+logger = logging.getLogger("cloudpath.adapt")
 
 
 def _deny_provider() -> bool:
@@ -95,73 +98,129 @@ def _hydrate_provider_draft(
     request: AdaptRequest,
     blueprint: Blueprint,
     catalog: SourceCatalog,
+    *,
+    provider: str,
 ) -> AdaptationDecision:
     """Convert private ID-only operations into public canonical operations."""
     route_ids = set(request.node_ids)
     candidates = {node.id: node for node in blueprint.nodes}
     operations: list[AdaptationOperation] = []
     evidence_node_ids = [request.attempts[-1].node_id]
+    seen_targets: set[str] = set()
+
+    def reject(category: str) -> None:
+        # Keep the category in the rendered message because Railway's default
+        # formatter does not retain ``LogRecord.extra`` fields. Never include
+        # draft text, provider payloads, prompts, or learner input here.
+        logger.warning(
+            "adapt draft operation rejected provider=%s category=%s",
+            provider,
+            category,
+        )
 
     for operation in draft.operations:
         if isinstance(operation, ReinforceNodeDraft):
-            operations.append(
-                ReinforceNodeOperation(
+            if operation.node_id not in route_ids:
+                reject("reinforce_unknown_node")
+                continue
+            if operation.node_id in seen_targets:
+                reject("duplicate_operation_target")
+                continue
+            try:
+                hydrated = ReinforceNodeOperation(
                     type="reinforce_node",
                     node_id=operation.node_id,
                     mastery_delta=operation.mastery_delta,
                 )
-            )
+            except ValueError:
+                reject("reinforce_invalid")
+                continue
+            operations.append(hydrated)
+            seen_targets.add(operation.node_id)
             evidence_node_ids.append(operation.node_id)
             continue
 
         if not isinstance(operation, InsertNodeDraft):
-            raise ValueError("provider returned an unsupported operation")
+            reject("unsupported_operation")
+            continue
         candidate = candidates.get(operation.node_id)
         if candidate is None:
-            raise ValueError("provider selected a node outside the blueprint")
+            reject("insert_unknown_candidate")
+            continue
         if candidate.id in route_ids:
-            raise ValueError("provider tried to insert an existing route node")
+            reject("insert_existing_node")
+            continue
+        if candidate.id in seen_targets:
+            reject("duplicate_operation_target")
+            continue
         if operation.after_node_id not in route_ids:
-            raise ValueError("provider selected an unknown insertion anchor")
+            reject("insert_unknown_anchor")
+            continue
         if not set(candidate.prerequisites).issubset(route_ids):
-            raise ValueError("inserted canonical prerequisites are not in the route")
+            reject("insert_missing_prerequisites")
+            continue
 
-        node = LearningNode(
-            id=candidate.id,
-            domain=candidate.domain,
-            title=candidate.title,
-            format=_format_for(
-                operation.preferred_format,
-                candidate.formats,
-                request.profile.preferred_formats,
-            ),
-            duration_minutes=candidate.duration_minutes,
-            mastery=0,
-            status=NodeStatus.AVAILABLE,
-            prerequisites=list(candidate.prerequisites),
-            source_refs=catalog.for_node(candidate.id),
-        )
-        operations.append(
-            InsertNodeOperation(
+        try:
+            node = LearningNode(
+                id=candidate.id,
+                domain=candidate.domain,
+                title=candidate.title,
+                format=_format_for(
+                    operation.preferred_format,
+                    candidate.formats,
+                    request.profile.preferred_formats,
+                ),
+                duration_minutes=candidate.duration_minutes,
+                mastery=0,
+                status=NodeStatus.AVAILABLE,
+                prerequisites=list(candidate.prerequisites),
+                source_refs=catalog.for_node(candidate.id),
+            )
+            hydrated = InsertNodeOperation(
                 type="insert_node",
                 node=node,
                 after_node_id=operation.after_node_id,
             )
-        )
+        except ValueError:
+            reject("insert_invalid_format_or_model")
+            continue
+        operations.append(hydrated)
+        seen_targets.add(candidate.id)
         evidence_node_ids.append(candidate.id)
 
-    decision = AdaptationDecision(
-        request_route_version=request.route_version,
-        diagnosis=draft.diagnosis,
-        rationale=draft.rationale,
-        operations=operations,
-        source_refs=_source_refs(evidence_node_ids, catalog),
-    )
-    return validate_decision(
-        decision,
-        request_route_version=request.route_version,
-        known_node_ids=request.node_ids,
-    )
+    if not operations:
+        logger.warning(
+            "adapt draft rejected provider=%s category=no_valid_operations",
+            provider,
+        )
+        raise ValueError("provider draft has no valid operations")
+
+    try:
+        decision = AdaptationDecision(
+            request_route_version=request.route_version,
+            diagnosis=draft.diagnosis,
+            rationale=draft.rationale,
+            operations=operations,
+            source_refs=_source_refs(evidence_node_ids, catalog),
+        )
+        return validate_decision(
+            decision,
+            request_route_version=request.route_version,
+            known_node_ids=request.node_ids,
+        )
+    except AdaptationRejected as error:
+        logger.warning(
+            "adapt draft rejected provider=%s category=decision_%s",
+            provider,
+            error.code,
+        )
+        raise
+    except ValueError:
+        logger.warning(
+            "adapt draft rejected provider=%s category=decision_model_invalid",
+            provider,
+        )
+        raise
 
 
 def _validate_request(
@@ -246,6 +305,7 @@ async def build_adapt_response(
                     request,
                     blueprint,
                     catalog,
+                    provider=ProviderName.CLAUDE.value,
                 )
             except (AdaptationRejected, ValueError):
                 pass
@@ -265,6 +325,7 @@ async def build_adapt_response(
                     request,
                     blueprint,
                     catalog,
+                    provider=ProviderName.MINIMAX.value,
                 )
             except (AdaptationRejected, ValueError):
                 pass

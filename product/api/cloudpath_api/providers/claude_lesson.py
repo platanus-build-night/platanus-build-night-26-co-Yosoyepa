@@ -159,5 +159,6 @@ async def generate_claude_lesson(
         provider=ProviderName.CLAUDE.value,
         warn_s=settings.timeouts.claude_lesson_warn_s,
         hard_s=settings.timeouts.claude_lesson_hard_s,
-        retry=False,
+        retry=True,
+        retry_for=(ValueError,),
     )

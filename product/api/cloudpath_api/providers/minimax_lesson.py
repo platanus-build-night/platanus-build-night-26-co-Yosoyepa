@@ -71,5 +71,6 @@ async def generate_minimax_lesson(
         provider=ProviderName.MINIMAX.value,
         warn_s=settings.timeouts.minimax_lesson_warn_s,
         hard_s=settings.timeouts.minimax_lesson_hard_s,
-        retry=False,
+        retry=True,
+        retry_for=(ValueError,),
     )

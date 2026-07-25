@@ -8,6 +8,7 @@ credentials and no outbound calls.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 
 from fastapi import FastAPI
@@ -259,6 +260,107 @@ def test_invalid_claude_draft_falls_back_to_minimax() -> None:
     assert calls == ["claude", "minimax"]
     assert body["source"] == "minimax"
     assert body["degraded"] is False
+
+
+def test_partially_invalid_claude_draft_keeps_safe_operation(caplog) -> None:
+    sensitive = "SECRETO-del-aprendiz-no-debe-aparecer"
+    partial = AdaptationDraft(
+        diagnosis=sensitive,
+        rationale="Otra explicación sensible que tampoco debe registrarse.",
+        operations=[
+            ReinforceNodeDraft(
+                type="reinforce_node",
+                node_id="security-iam-fundamentals",
+                mastery_delta=-10,
+            ),
+            InsertNodeDraft(
+                type="insert_node",
+                # This node is already in the route and cannot be inserted.
+                node_id="security-iam-fundamentals",
+                after_node_id="security-iam-fundamentals",
+            ),
+        ],
+    )
+
+    async def planner(*args):
+        return _outcome(partial)
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+    )
+    with caplog.at_level(logging.WARNING, logger="cloudpath.adapt"):
+        response = _client(settings, planner).post(
+            "/api/adapt",
+            headers={"x-cloudpath-session": "adapt-partial-session"},
+            json=_adapt_payload(),
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "claude"
+    assert body["degraded"] is False
+    assert body["decision"]["operations"] == [
+        {
+            "type": "reinforce_node",
+            "nodeId": "security-iam-fundamentals",
+            "masteryDelta": -10,
+        }
+    ]
+    assert "provider=claude" in caplog.text
+    assert "category=insert_existing_node" in caplog.text
+    assert sensitive not in caplog.text
+    assert partial.rationale not in caplog.text
+
+
+def test_fully_invalid_draft_logs_safe_category_and_tries_minimax(
+    caplog,
+) -> None:
+    sensitive = "RESPUESTA-PRIVADA-NO-REGISTRAR"
+    invalid = AdaptationDraft(
+        diagnosis=sensitive,
+        rationale="Texto privado de razonamiento.",
+        operations=[
+            ReinforceNodeDraft(
+                type="reinforce_node",
+                node_id="security-compliance-artifact",
+                mastery_delta=-10,
+            )
+        ],
+    )
+    calls: list[str] = []
+
+    async def claude_planner(*args):
+        calls.append("claude")
+        return _outcome(invalid)
+
+    async def minimax_planner(*args):
+        calls.append("minimax")
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key="test-only-not-a-real-key",
+    )
+    with caplog.at_level(logging.WARNING, logger="cloudpath.adapt"):
+        response = _client(settings, claude_planner, minimax_planner).post(
+            "/api/adapt",
+            headers={"x-cloudpath-session": "adapt-invalid-session"},
+            json=_adapt_payload(),
+        )
+
+    assert response.status_code == 200
+    assert calls == ["claude", "minimax"]
+    assert response.json()["source"] == "minimax"
+    assert response.json()["degraded"] is False
+    assert "provider=claude" in caplog.text
+    assert "category=reinforce_unknown_node" in caplog.text
+    assert "category=no_valid_operations" in caplog.text
+    assert sensitive not in caplog.text
+    assert invalid.rationale not in caplog.text
 
 
 def test_exhausted_adaptation_budget_returns_deterministic_200() -> None:

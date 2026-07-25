@@ -57,11 +57,14 @@ async def bounded_call(
     warn_s: float,
     hard_s: float,
     retry: bool = True,
+    retry_for: tuple[type[Exception], ...] = (),
 ) -> ProviderOutcome[T]:
-    """Run `operation` under a hard deadline with at most one safe retry.
+    """Run `operation` under a hard deadline with at most one selective retry.
 
     Logs provider, duration, outcome, and attempt count only. Transcripts,
-    prompts, and response bodies are never logged.
+    prompts, response bodies, and exception messages are never logged. Generic
+    exceptions are retried only when their type is explicitly allowlisted in
+    ``retry_for``; timeouts and ``ProviderUnsafeToRetry`` are never retried.
     """
     loop = asyncio.get_running_loop()
     started = loop.time()
@@ -86,7 +89,11 @@ async def bounded_call(
             break
         except Exception as error:  # noqa: BLE001 - adapters must not leak
             reason = f"error:{type(error).__name__}"
-            if attempts >= max_attempts:
+            if (
+                attempts >= max_attempts
+                or not retry
+                or not isinstance(error, retry_for)
+            ):
                 break
             continue
         else:
@@ -99,7 +106,13 @@ async def bounded_call(
                 slow=duration >= warn_s,
             )
             logger.info(
-                "provider call ok",
+                (
+                    "provider call ok provider=%s reason=ok "
+                    "duration_s=%.3f attempts=%d"
+                ),
+                provider,
+                duration,
+                attempts,
                 extra={
                     "provider": provider,
                     "duration_s": round(duration, 3),
@@ -114,7 +127,14 @@ async def bounded_call(
         ProviderState.DEGRADED if reason == "timeout" else ProviderState.UNAVAILABLE
     )
     logger.warning(
-        "provider call failed",
+        (
+            "provider call failed provider=%s reason=%s "
+            "duration_s=%.3f attempts=%d"
+        ),
+        provider,
+        reason,
+        duration,
+        attempts,
         extra={
             "provider": provider,
             "duration_s": round(duration, 3),

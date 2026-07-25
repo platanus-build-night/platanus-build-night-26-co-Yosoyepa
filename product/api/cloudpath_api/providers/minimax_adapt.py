@@ -83,5 +83,6 @@ async def generate_minimax_adaptation(
         provider=ProviderName.MINIMAX.value,
         warn_s=settings.timeouts.minimax_adapt_warn_s,
         hard_s=settings.timeouts.minimax_adapt_hard_s,
-        retry=False,
+        retry=True,
+        retry_for=(ValueError,),
     )
