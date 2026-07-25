@@ -1,10 +1,11 @@
 """Per-session provider budget.
 
-The spec caps one session at six interview questions, three Claude calls, and
-two AWS Knowledge MCP queries. The backend is stateless and has no database, so
-the counters live in memory keyed by an anonymous session id supplied by the
-browser. That is enough to protect the USD 10 budget for a demo-scale
-deployment; it deliberately does not survive a restart.
+The spec caps one session at six interview questions, one Claude profile route,
+three later Claude adaptation calls, and two AWS Knowledge MCP queries. The
+backend is stateless and has no database, so the counters live in memory keyed
+by an anonymous session id supplied by the browser. That is enough to protect
+the USD 10 budget for a demo-scale deployment; it deliberately does not survive
+a restart.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ SESSION_HEADER = "x-cloudpath-session"
 class BudgetKind(StrEnum):
     INTERVIEW_QUESTION = "interview_question"
     VOICE_SESSION = "voice_session"
+    CLAUDE_PROFILE = "claude_profile"
     CLAUDE_CALL = "claude_call"
     MCP_QUERY = "mcp_query"
 
@@ -53,6 +55,7 @@ class SessionBudgetTracker:
         return {
             BudgetKind.INTERVIEW_QUESTION: self._budget.max_interview_questions,
             BudgetKind.VOICE_SESSION: self._budget.max_voice_sessions,
+            BudgetKind.CLAUDE_PROFILE: self._budget.max_claude_profile_calls,
             BudgetKind.CLAUDE_CALL: self._budget.max_claude_calls,
             BudgetKind.MCP_QUERY: self._budget.max_mcp_queries,
         }[kind]
@@ -132,6 +135,42 @@ class GlobalVoiceBudget:
         with self._lock:
             if self._used + amount > self._limit:
                 raise GlobalBudgetExceeded(self._limit)
+            self._used += amount
+            return self._limit - self._used
+
+    def reset(self) -> None:
+        with self._lock:
+            self._used = 0
+
+
+class GlobalClaudeProfileBudgetExceeded(Exception):
+    """The process-wide Claude profile-route cap is spent."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"global Claude profile budget exhausted (limit {limit})")
+        self.limit = limit
+
+
+class GlobalClaudeProfileBudget:
+    """Atomic process-wide cap that session-id rotation cannot bypass."""
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._lock = Lock()
+        self._used = 0
+
+    @property
+    def limit(self) -> int:
+        return self._limit
+
+    def remaining(self) -> int:
+        with self._lock:
+            return max(0, self._limit - self._used)
+
+    def spend(self, amount: int = 1) -> int:
+        with self._lock:
+            if self._used + amount > self._limit:
+                raise GlobalClaudeProfileBudgetExceeded(self._limit)
             self._used += amount
             return self._limit - self._used
 

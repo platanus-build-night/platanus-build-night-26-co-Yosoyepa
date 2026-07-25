@@ -70,18 +70,6 @@
   stroke-linecap: round;
 }
 
-.ignition-ghost {
-  opacity: 0.42;
-}
-
-.ignition-ghost .ignition-node rect {
-  fill: rgb(15 23 42 / 0.48);
-}
-
-.ignition-ghost .ignition-node text {
-  fill: #8797b0;
-}
-
 .ignition-edge--violet {
   stroke: #8b5cf6;
 }
@@ -159,18 +147,24 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.ignition-tag--visible {
+  opacity: 1;
 }
 
 .ignition-tag--gap {
-  top: 56%;
-  left: 37%;
+  top: 47%;
+  left: 41%;
   border-color: rgb(251 146 60 / 0.55);
   color: #fb923c;
   transform: translateX(-50%);
 }
 
 .ignition-tag--violet {
-  top: 16%;
+  top: 9%;
   left: 34%;
   border-color: rgb(139 92 246 / 0.55);
   color: #c4b5fd;

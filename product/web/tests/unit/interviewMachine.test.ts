@@ -22,4 +22,14 @@ describe("interview state machine", () => {
       ).toEqual({ status: "text", reason: "answers preserved" });
     },
   );
+
+  it("keeps route building sticky through the mentor's final turn", () => {
+    const building = transition(
+      { status: "listening" },
+      { type: "BUILD_ROUTE" },
+    );
+    expect(transition(building, { type: "CONNECTED" })).toBe(building);
+    expect(transition(building, { type: "MODEL_SPEAKING" })).toBe(building);
+    expect(transition(building, { type: "MODEL_DONE" })).toBe(building);
+  });
 });

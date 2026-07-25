@@ -6,6 +6,7 @@ const labels: Record<InterviewStatus, string> = {
   connecting: "Conectando",
   listening: "Escuchando",
   speaking: "Mentor hablando",
+  "building-route": "Ordenando tu ruta",
   text: "Modo escrito",
   submitting: "Creando perfil",
   complete: "Entrevista completa",

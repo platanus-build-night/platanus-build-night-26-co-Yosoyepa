@@ -47,6 +47,8 @@ def test_current_model_defaults() -> None:
     assert settings.gemini_live_model == "gemini-3.1-flash-live-preview"
     assert settings.budget.max_voice_sessions == 1
     assert settings.budget.max_voice_tokens_global == 25
+    assert settings.budget.max_claude_profile_calls == 1
+    assert settings.budget.max_claude_profile_calls_global == 25
 
 
 # --- health -----------------------------------------------------------------

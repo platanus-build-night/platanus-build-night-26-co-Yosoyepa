@@ -10,15 +10,32 @@ failing the request.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
+from cloudpath_api.config import Settings
 from cloudpath_api.models import (
     ExperienceLevel,
     LearnerProfile,
     LearningFormat,
     ProfileRequest,
     ProfileResponse,
+    ProviderName,
     RouteState,
 )
-from cloudpath_api.store import load_demo_profile, load_demo_route
+from cloudpath_api.providers.base import ProviderOutcome
+from cloudpath_api.providers.claude import generate_claude_route_plan
+from cloudpath_api.services.claude_route import (
+    ClaudeRoutePlan,
+    InvalidClaudeRoutePlan,
+    hydrate_claude_route,
+)
+from cloudpath_api.store import (
+    Blueprint,
+    load_blueprint,
+    load_demo_profile,
+    load_demo_route,
+    load_source_catalog,
+)
 
 # Bounds mirror `LearnerProfile.weekly_minutes` (ge=30, le=1200); the model
 # re-validates the result, so an out-of-range answer can never 500 the route.
@@ -91,12 +108,54 @@ def deterministic_route(profile: LearnerProfile) -> RouteState:
     return route
 
 
-def build_profile_response(request: ProfileRequest) -> ProfileResponse:
-    """The deterministic `/profile` answer: same shape as the cloud path."""
+RoutePlanner = Callable[
+    [Settings, ProfileRequest, Blueprint],
+    Awaitable[ProviderOutcome[ClaudeRoutePlan]],
+]
+
+
+async def build_profile_response(
+    request: ProfileRequest,
+    *,
+    settings: Settings,
+    allow_claude: bool,
+    planner: RoutePlanner = generate_claude_route_plan,
+) -> ProfileResponse:
+    """Return one validated Claude route or the deterministic fallback."""
     profile = deterministic_profile(request)
-    return ProfileResponse(
+    fallback = ProfileResponse(
         profile=profile,
         route=deterministic_route(profile),
         degraded=True,
         source="deterministic",
+    )
+    if not allow_claude or not settings.claude_configured:
+        return fallback
+
+    blueprint = load_blueprint()
+    outcome = await planner(settings, request, blueprint)
+    if outcome.value is None:
+        return fallback
+    plan = outcome.value
+    try:
+        enriched_profile = profile.model_copy(
+            update={
+                "goal": plan.goal_summary,
+                "strengths": plan.strengths,
+                "gaps": plan.gaps,
+            }
+        )
+        route = hydrate_claude_route(
+            plan,
+            enriched_profile,
+            blueprint,
+            load_source_catalog(),
+        )
+    except InvalidClaudeRoutePlan:
+        return fallback
+    return ProfileResponse(
+        profile=enriched_profile,
+        route=route,
+        degraded=False,
+        source=ProviderName.CLAUDE.value,
     )

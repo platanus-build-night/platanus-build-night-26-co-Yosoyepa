@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import type { LiveCallbacks } from "@google/genai";
+import type { LiveCallbacks, LiveServerMessage } from "@google/genai";
 
 const mocks = vi.hoisted(() => ({
   connect: vi.fn(),
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   playbackClose: vi.fn(async () => undefined),
   playbackClear: vi.fn(),
   playbackEnqueue: vi.fn(async () => undefined),
+  playbackWaitForIdle: vi.fn(async () => undefined),
 }));
 
 vi.mock("@google/genai", () => ({
@@ -36,6 +37,7 @@ vi.mock("../../src/features/interview/audio/playback", () => ({
     close = mocks.playbackClose;
     clear = mocks.playbackClear;
     enqueue = mocks.playbackEnqueue;
+    waitForIdle = mocks.playbackWaitForIdle;
   },
 }));
 
@@ -65,6 +67,7 @@ function setupConnected(order?: string[]) {
   const session = {
     close: vi.fn(),
     sendRealtimeInput: vi.fn(),
+    sendToolResponse: vi.fn(),
   };
   mocks.connect.mockImplementation(async (options) => {
     order?.push("connect");
@@ -79,6 +82,10 @@ function setupConnected(order?: string[]) {
       return callbacks;
     },
   };
+}
+
+function message(value: object): LiveServerMessage {
+  return value as unknown as LiveServerMessage;
 }
 
 describe("useVoiceSession", () => {
@@ -254,6 +261,7 @@ describe("useVoiceSession", () => {
     let callbacks: LiveCallbacks | undefined;
     const session = {
       sendRealtimeInput: vi.fn(),
+      sendToolResponse: vi.fn(),
       close: vi.fn(() =>
         callbacks?.onclose?.(
           new CloseEvent("close", { code: 1000, reason: "finished" }),
@@ -276,5 +284,180 @@ describe("useVoiceSession", () => {
       audioStreamEnd: true,
     });
     expect(onFallback).not.toHaveBeenCalled();
+  });
+
+  it("flushes a tool response delivered before connect returns the session", async () => {
+    const onSignal = vi.fn();
+    const session = {
+      close: vi.fn(),
+      sendRealtimeInput: vi.fn(),
+      sendToolResponse: vi.fn(),
+    };
+    mocks.connect.mockImplementation(async (options) => {
+      options.callbacks.onmessage(
+        message({
+          toolCall: {
+            functionCalls: [
+              {
+                id: "signal-early",
+                name: "record_learning_signal",
+                args: { kind: "weekly_minutes", value: "120" },
+              },
+            ],
+          },
+        }),
+      );
+      return session;
+    });
+    const { result } = renderHook(() =>
+      useVoiceSession({
+        onTranscript: vi.fn(),
+        onFallback: vi.fn(),
+        onSignal,
+      }),
+    );
+
+    await act(async () => result.current.start());
+
+    expect(onSignal).toHaveBeenCalledWith({
+      kind: "weekly_minutes",
+      value: 120,
+    });
+    expect(session.sendToolResponse).toHaveBeenCalledOnce();
+    expect(session.sendToolResponse).toHaveBeenCalledWith({
+      functionResponses: [
+        {
+          id: "signal-early",
+          name: "record_learning_signal",
+          response: { accepted: true },
+        },
+      ],
+    });
+  });
+
+  it("auto-completes once only after post-ack mentor output finishes", async () => {
+    const live = setupConnected();
+    const onAutoComplete = vi.fn();
+    const { result } = renderHook(() =>
+      useVoiceSession({
+        onTranscript: vi.fn(),
+        onFallback: vi.fn(),
+        onAutoComplete,
+      }),
+    );
+    await act(async () => result.current.start());
+
+    await act(async () => {
+      live.callbacks().onmessage(
+        message({
+          toolCall: {
+            functionCalls: [
+              {
+                id: "complete-1",
+                name: "complete_learning_intake",
+                args: {
+                  goal: "Aprobar CLF-C02",
+                  weekly_minutes: 120,
+                  experience_level: "beginner",
+                  preferred_formats: ["practice"],
+                },
+              },
+            ],
+          },
+        }),
+      );
+      live.callbacks().onmessage(
+        message({ serverContent: { turnComplete: true } }),
+      );
+      await Promise.resolve();
+    });
+    expect(result.current.state.status).toBe("building-route");
+    expect(onAutoComplete).not.toHaveBeenCalled();
+
+    await act(async () => {
+      live.callbacks().onmessage(
+        message({
+          serverContent: {
+            outputTranscription: { text: "Estoy ordenando tu ruta." },
+            turnComplete: true,
+          },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mocks.playbackWaitForIdle).toHaveBeenCalledOnce();
+    expect(onAutoComplete).toHaveBeenCalledOnce();
+    expect(live.session.close).toHaveBeenCalledOnce();
+  });
+
+  it("auto-completes after a bounded wait when post-ack output is missing", async () => {
+    const live = setupConnected();
+    const onAutoComplete = vi.fn();
+    const { result } = renderHook(() =>
+      useVoiceSession({
+        onTranscript: vi.fn(),
+        onFallback: vi.fn(),
+        onAutoComplete,
+      }),
+    );
+    await act(async () => result.current.start());
+    vi.useFakeTimers();
+
+    await act(async () => {
+      live.callbacks().onmessage(
+        message({
+          toolCall: {
+            functionCalls: [
+              {
+                id: "complete-without-handoff",
+                name: "complete_learning_intake",
+                args: {
+                  goal: "Aprobar CLF-C02",
+                  weekly_minutes: 120,
+                  experience_level: "beginner",
+                  preferred_formats: ["practice"],
+                },
+              },
+            ],
+          },
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(6_000);
+      await Promise.resolve();
+    });
+
+    expect(onAutoComplete).toHaveBeenCalledOnce();
+    expect(live.session.close).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it("never completes from a spoken confirmation without the completion tool", async () => {
+    const live = setupConnected();
+    const onAutoComplete = vi.fn();
+    const { result } = renderHook(() =>
+      useVoiceSession({
+        onTranscript: vi.fn(),
+        onFallback: vi.fn(),
+        onAutoComplete,
+      }),
+    );
+    await act(async () => result.current.start());
+
+    await act(async () => {
+      live.callbacks().onmessage(
+        message({
+          serverContent: {
+            outputTranscription: { text: "Perfecto, ya terminamos." },
+            turnComplete: true,
+          },
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(onAutoComplete).not.toHaveBeenCalled();
+    expect(result.current.state.status).toBe("listening");
   });
 });

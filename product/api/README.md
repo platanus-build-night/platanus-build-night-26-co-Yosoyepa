@@ -13,7 +13,7 @@ exposes only `/api`; the allowed origin is configuration
 | Route | Purpose | Degraded path |
 | --- | --- | --- |
 | `POST /api/voice/token` | Single-use, short-lived Gemini Live `v1beta` token restricted to the current model and audio configuration | Text interview |
-| `POST /api/profile` | Transcript and answers to a validated `LearnerProfile` plus a starting route | Deterministic profile from the answers |
+| `POST /api/profile` | Transcript and answers to one validated Claude route built only from curated blueprint IDs | Deterministic profile and route from the answers |
 | `POST /api/lesson` | Micro-lesson with official AWS `SourceRef[]` | Curated local catalog |
 | `POST /api/adapt` | Pedagogical `AdaptationDecision` limited to five operations | Deterministic matrix only |
 | `GET /api/health` | Availability and per-provider state | Always answers |
@@ -27,6 +27,25 @@ but converts it to this same `bidiGenerateContentSetup` wire field for the
 Gemini Developer API. This MVP uses one uninterrupted voice connection and
 falls back to the written interview if it drops; resumable sessions remain a
 later partial `fieldMask` WebSocket spike.
+
+## Railway
+
+The repository-root `Dockerfile` is the API deployment boundary. It copies
+both `product/api` and `product/contracts`, installs the frozen runtime with
+`uv`, and starts Uvicorn on Railway's `$PORT` without syncing dependencies at
+startup. `railway.json` selects that Dockerfile and checks `/api/health`.
+
+Configure these values on the Railway service:
+
+```text
+CLOUDPATH_ENVIRONMENT=production
+CLOUDPATH_GEMINI_API_KEY=<secret>
+CLOUDPATH_ANTHROPIC_API_KEY=<secret>
+CLOUDPATH_ALLOWED_ORIGINS=["https://<frontend-domain>.vercel.app"]
+```
+
+Configure `VITE_API_BASE_URL=https://<api-domain>.up.railway.app` in Vercel,
+not Railway. Never place either provider key in a `VITE_` variable.
 
 ## Commands
 
@@ -55,5 +74,6 @@ The token route requires an allowlisted `Origin`, returns `Cache-Control:
 no-store`, allows one mint per browser session, and has an atomic process-wide
 cap. Those are demo-scale defenses, not authentication or a durable monetary
 limit: deploy with one worker and a provider-side spend cap. The configured
-session budget also reserves at most six interview questions, three Claude
-calls, and two AWS Knowledge MCP queries for the later enrichment slice.
+session budget permits one Claude profile route, while the separate
+three-call Claude allowance remains reserved for later adaptive features.
+AWS Knowledge MCP remains capped at two queries.

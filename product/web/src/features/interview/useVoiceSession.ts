@@ -1,6 +1,7 @@
 import {
   GoogleGenAI,
   Modality,
+  type FunctionResponse,
   type LiveServerMessage,
   type Session,
 } from "@google/genai";
@@ -19,10 +20,23 @@ import {
   type MicrophoneCapture,
 } from "./audio/capture";
 import { PcmPlayback } from "./audio/playback";
+import {
+  parseCompleteCall,
+  parseSignalCall,
+  type CompleteLearningIntake,
+  type LearningSignal,
+} from "./interviewSignals";
 
 interface VoiceSessionOptions {
   onTranscript: (transcript: string) => void;
   onFallback: (reason: string) => void;
+  onSignal?: (signal: LearningSignal) => void;
+  onAutoComplete?: (intake: CompleteLearningIntake) => void;
+}
+
+interface PendingToolResponse {
+  response: FunctionResponse;
+  completionAck: boolean;
 }
 
 type VoiceDiagnosticCode =
@@ -131,6 +145,8 @@ function closeFallback(event: CloseEvent): {
 export function useVoiceSession({
   onTranscript,
   onFallback,
+  onSignal = () => undefined,
+  onAutoComplete = () => undefined,
 }: VoiceSessionOptions): VoiceSessionController {
   const [state, setState] = useState<InterviewMachineState>({
     status: "idle",
@@ -146,6 +162,21 @@ export function useVoiceSession({
   const runIdRef = useRef(0);
   const startedAtRef = useRef<number | null>(null);
   const stateRef = useRef<InterviewMachineState>({ status: "idle" });
+  const onTranscriptRef = useRef(onTranscript);
+  const onFallbackRef = useRef(onFallback);
+  const onSignalRef = useRef(onSignal);
+  const onAutoCompleteRef = useRef(onAutoComplete);
+  const pendingToolResponsesRef = useRef<PendingToolResponse[]>([]);
+  const completionAcceptedRef = useRef(false);
+  const completionAckSentRef = useRef(false);
+  const postAckOutputSeenRef = useRef(false);
+  const completionFinishingRef = useRef(false);
+  const pendingCompletionRef = useRef<CompleteLearningIntake | null>(null);
+  const completionFallbackTimerRef = useRef<number | undefined>(undefined);
+  onTranscriptRef.current = onTranscript;
+  onFallbackRef.current = onFallback;
+  onSignalRef.current = onSignal;
+  onAutoCompleteRef.current = onAutoComplete;
 
   const move = useCallback((event: Parameters<typeof transition>[1]) => {
     setState((current) => {
@@ -174,17 +205,21 @@ export function useVoiceSession({
     (speaker: "Tú" | "Mentor", text: string) => {
       setTranscript((current) => {
         const next = appendLine(current, speaker, text);
-        onTranscript(next);
+        onTranscriptRef.current(next);
         return next;
       });
     },
-    [onTranscript],
+    [],
   );
 
   const stop = useCallback(async () => {
     stoppingRef.current = true;
     startInFlightRef.current = false;
     runIdRef.current += 1;
+    if (completionFallbackTimerRef.current !== undefined) {
+      window.clearTimeout(completionFallbackTimerRef.current);
+      completionFallbackTimerRef.current = undefined;
+    }
     const capture = captureRef.current;
     captureRef.current = null;
     const session = sessionRef.current;
@@ -207,13 +242,101 @@ export function useVoiceSession({
       diagnose(code, closeEvent);
       await stop();
       move({ type: "SOCKET_DROPPED", reason });
-      onFallback(reason);
+      onFallbackRef.current(reason);
     },
-    [diagnose, move, onFallback, stop],
+    [diagnose, move, stop],
+  );
+
+  const finishCompletion = useCallback(() => {
+    const complete = pendingCompletionRef.current;
+    if (!complete || completionFinishingRef.current) return;
+    completionFinishingRef.current = true;
+    pendingCompletionRef.current = null;
+    if (completionFallbackTimerRef.current !== undefined) {
+      window.clearTimeout(completionFallbackTimerRef.current);
+      completionFallbackTimerRef.current = undefined;
+    }
+    void (async () => {
+      await playbackRef.current.waitForIdle(4_000);
+      await stop();
+      onAutoCompleteRef.current(complete);
+    })();
+  }, [stop]);
+
+  const sendToolResponse = useCallback(
+    (pending: PendingToolResponse) => {
+      const session = sessionRef.current;
+      if (!session) {
+        if (pendingToolResponsesRef.current.length < 12) {
+          pendingToolResponsesRef.current.push(pending);
+        }
+        return;
+      }
+      try {
+        session.sendToolResponse({ functionResponses: [pending.response] });
+        if (pending.completionAck) {
+          completionAckSentRef.current = true;
+          completionFallbackTimerRef.current = window.setTimeout(
+            finishCompletion,
+            6_000,
+          );
+        }
+      } catch {
+        void degrade(
+          "No pudimos confirmar una señal de voz. Puedes continuar por escrito.",
+          "VOICE_SOCKET_ERROR",
+        );
+      }
+    },
+    [degrade, finishCompletion],
   );
 
   const onMessage = useCallback(
     (message: LiveServerMessage) => {
+      for (const call of message.toolCall?.functionCalls ?? []) {
+        if (!call.name) continue;
+        if (call.name === "record_learning_signal") {
+          const signal = parseSignalCall(call.args);
+          if (signal) onSignalRef.current(signal);
+          sendToolResponse({
+            response: {
+              ...(call.id ? { id: call.id } : {}),
+              name: call.name,
+              response: { accepted: Boolean(signal) },
+            },
+            completionAck: false,
+          });
+        } else if (call.name === "complete_learning_intake") {
+          const complete = parseCompleteCall(call.args);
+          const wasDuplicate = completionAcceptedRef.current;
+          if (complete && !wasDuplicate) {
+            completionAcceptedRef.current = true;
+            pendingCompletionRef.current = complete;
+            move({ type: "BUILD_ROUTE" });
+          }
+          sendToolResponse({
+            response: {
+              ...(call.id ? { id: call.id } : {}),
+              name: call.name,
+              response: {
+                accepted: Boolean(complete),
+                duplicate: Boolean(complete && wasDuplicate),
+              },
+            },
+            completionAck: Boolean(complete && !wasDuplicate),
+          });
+        } else {
+          sendToolResponse({
+            response: {
+              ...(call.id ? { id: call.id } : {}),
+              name: call.name,
+              response: { accepted: false, error: "unknown_tool" },
+            },
+            completionAck: false,
+          });
+        }
+      }
+
       const content = message.serverContent;
       const userText = content?.inputTranscription?.text;
       const mentorText = content?.outputTranscription?.text;
@@ -230,17 +353,33 @@ export function useVoiceSession({
         move({ type: "MODEL_SPEAKING" });
         void playbackRef.current.enqueue(message.data);
       }
+      if (
+        completionAckSentRef.current &&
+        pendingCompletionRef.current &&
+        Boolean(mentorText || message.data || content?.modelTurn)
+      ) {
+        postAckOutputSeenRef.current = true;
+      }
       if (content?.turnComplete) {
-        move({ type: "MODEL_DONE" });
+        if (
+          completionAckSentRef.current &&
+          postAckOutputSeenRef.current
+        ) {
+          finishCompletion();
+        } else {
+          move({ type: "MODEL_DONE" });
+        }
       }
     },
-    [move, updateTranscript],
+    [finishCompletion, move, sendToolResponse, updateTranscript],
   );
 
   const start = useCallback(async () => {
     if (startInFlightRef.current) return;
     if (attemptedRef.current) {
-      onFallback("La sesión de voz ya se utilizó; continuamos por escrito.");
+      onFallbackRef.current(
+        "La sesión de voz ya se utilizó; continuamos por escrito.",
+      );
       const next = { status: "text", reason: "voice_already_used" } as const;
       stateRef.current = next;
       setState(next);
@@ -335,6 +474,9 @@ export function useVoiceSession({
         return;
       }
       sessionRef.current = session;
+      const queuedResponses = pendingToolResponsesRef.current.splice(0);
+      for (const pending of queuedResponses) sendToolResponse(pending);
+      if (stoppingRef.current || runId !== runIdRef.current) return;
       startInFlightRef.current = false;
       move({ type: "CONNECTED" });
     } catch (error) {
@@ -362,7 +504,7 @@ export function useVoiceSession({
         diagnosticCode,
       );
     }
-  }, [degrade, move, onFallback, onMessage]);
+  }, [degrade, move, onMessage, sendToolResponse]);
 
   const finish = useCallback(async () => {
     stoppingRef.current = true;

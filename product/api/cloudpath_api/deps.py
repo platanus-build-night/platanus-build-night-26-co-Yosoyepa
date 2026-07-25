@@ -21,6 +21,7 @@ from cloudpath_api.session import (
     BudgetExceeded,
     BudgetKind,
     GlobalBudgetExceeded,
+    GlobalClaudeProfileBudget,
     GlobalVoiceBudget,
     SessionBudgetTracker,
 )
@@ -37,6 +38,9 @@ def install_app_state(app: FastAPI, settings: Settings) -> None:
     app.state.session_budget = SessionBudgetTracker(settings.budget)
     app.state.global_voice_budget = GlobalVoiceBudget(
         settings.budget.max_voice_tokens_global
+    )
+    app.state.global_claude_profile_budget = GlobalClaudeProfileBudget(
+        settings.budget.max_claude_profile_calls_global
     )
 
 
@@ -85,6 +89,18 @@ def get_global_voice_budget(
     return budget
 
 
+def get_global_claude_profile_budget(
+    request: Request, settings: SettingsDep
+) -> GlobalClaudeProfileBudget:
+    budget = getattr(request.app.state, "global_claude_profile_budget", None)
+    if budget is None:
+        budget = GlobalClaudeProfileBudget(
+            settings.budget.max_claude_profile_calls_global
+        )
+        request.app.state.global_claude_profile_budget = budget
+    return budget
+
+
 async def get_session_id(
     session_id: Annotated[str | None, Header(alias=SESSION_HEADER)] = None,
 ) -> str:
@@ -102,6 +118,10 @@ async def get_session_id(
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 BudgetDep = Annotated[SessionBudgetTracker, Depends(get_budget_tracker)]
 GlobalBudgetDep = Annotated[GlobalVoiceBudget, Depends(get_global_voice_budget)]
+GlobalClaudeProfileBudgetDep = Annotated[
+    GlobalClaudeProfileBudget,
+    Depends(get_global_claude_profile_budget),
+]
 SessionIdDep = Annotated[str, Depends(get_session_id)]
 
 

@@ -78,13 +78,78 @@ NEW_SESSION_WINDOW = timedelta(seconds=120)
 # turns fit comfortably; anything longer is a stuck client, not a candidate.
 SESSION_LIFETIME = timedelta(minutes=10)
 
+RECORD_SIGNAL_TOOL = "record_learning_signal"
+COMPLETE_INTAKE_TOOL = "complete_learning_intake"
+
+LEARNING_FORMATS = ["video", "text", "practice", "oral_explanation"]
+EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"]
+
+INTERVIEW_TOOL_DECLARATIONS: list[dict[str, Any]] = [
+    {
+        "name": RECORD_SIGNAL_TOOL,
+        "description": (
+            "Registra una señal confirmada por el estudiante. "
+            "Una señal posterior del mismo kind reemplaza la anterior."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "kind": {
+                    "type": "STRING",
+                    "enum": [
+                        "goal",
+                        "weekly_minutes",
+                        "experience_level",
+                        "preferred_formats",
+                    ],
+                },
+                "value": {"type": "STRING"},
+            },
+            "required": ["kind", "value"],
+        },
+    },
+    {
+        "name": COMPLETE_INTAKE_TOOL,
+        "description": (
+            "Completa la entrevista exactamente una vez cuando ya conoces "
+            "meta, tiempo semanal, experiencia y al menos un formato."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "goal": {"type": "STRING"},
+                "weekly_minutes": {"type": "INTEGER"},
+                "experience_level": {
+                    "type": "STRING",
+                    "enum": EXPERIENCE_LEVELS,
+                },
+                "preferred_formats": {
+                    "type": "ARRAY",
+                    "items": {"type": "STRING", "enum": LEARNING_FORMATS},
+                },
+                "exam_date": {"type": "STRING"},
+            },
+            "required": [
+                "goal",
+                "weekly_minutes",
+                "experience_level",
+                "preferred_formats",
+            ],
+        },
+    },
+]
+
 INTERVIEW_SYSTEM_INSTRUCTION = (
-    "Eres un entrevistador de CloudPath. Entrevistas en espanol a una persona "
-    "que se prepara para la certificacion AWS Certified Cloud Practitioner "
-    "(CLF-C02). Haz como maximo seis preguntas breves, una a la vez, sobre su "
-    "meta, fecha de examen, minutos disponibles por semana, experiencia previa "
-    "y formatos de estudio preferidos. No ensenes, no evalues y no hables de "
-    "otros temas. Cierra agradeciendo cuando tengas la informacion."
+    "Eres el mentor de entrevista de CloudPath para AWS Certified Cloud "
+    "Practitioner CLF-C02. Habla en espanol y formula como maximo seis "
+    "preguntas breves, una a la vez. Confirma meta, fecha si existe, minutos "
+    "semanales, experiencia y formatos preferidos. Despues de confirmar una "
+    "meta, minutos, experiencia o formatos, llama record_learning_signal. "
+    "Decir perfecto o agradecer no significa que la entrevista termino. "
+    "Cuando tengas meta, minutos, experiencia y al menos un formato, llama "
+    "complete_learning_intake exactamente una vez. Tras recibir su respuesta, "
+    "di una sola frase breve indicando que crearas la ruta y no preguntes mas. "
+    "No ensenes, no evalues y no hables de otros temas."
 )
 
 # (url, api key, json body, socket timeout) -> parsed AuthToken response.
@@ -127,6 +192,7 @@ def _build_auth_token_request(settings: Settings, now: datetime) -> dict[str, An
             # receives, logs, or stores the audio or the transcript.
             "inputAudioTranscription": {},
             "outputAudioTranscription": {},
+            "tools": [{"functionDeclarations": INTERVIEW_TOOL_DECLARATIONS}],
         },
     }
 

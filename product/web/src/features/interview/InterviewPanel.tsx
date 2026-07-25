@@ -2,6 +2,8 @@ import { ArrowRight, Keyboard, Mic, ShieldCheck } from "lucide-react";
 import type { FormEvent } from "react";
 
 import type { InterviewStatus } from "./interviewMachine";
+import type { InterviewRoutePreview } from "./interviewRoutePreview";
+import { ProgressiveRoutePreview } from "./ProgressiveRoutePreview";
 import { VoiceOrb } from "./VoiceOrb";
 
 interface InterviewPanelProps {
@@ -16,6 +18,7 @@ interface InterviewPanelProps {
   answer: string;
   transcript: string;
   validationError?: string;
+  preview: InterviewRoutePreview;
   onAnswer: (value: string) => void;
   onConsent: () => void;
   onUseText: () => void;
@@ -32,6 +35,7 @@ export function InterviewPanel({
   answer,
   transcript,
   validationError,
+  preview,
   onAnswer,
   onConsent,
   onUseText,
@@ -39,11 +43,14 @@ export function InterviewPanel({
   onFinishVoice,
 }: InterviewPanelProps) {
   const written = status === "text";
+  const building = status === "building-route" || status === "submitting";
   const voiceGuidance =
     status === "requesting-token"
       ? "Esperando permiso del micrófono. Solo después prepararemos la conexión."
       : status === "connecting"
         ? "Micrófono listo. Estamos conectando con tu mentor."
+        : building
+          ? "Ya tengo lo necesario. Estoy ordenando tu ruta personalizada."
         : "Habla con naturalidad. El mentor hará como máximo seis preguntas.";
 
   function submit(event: FormEvent) {
@@ -122,17 +129,21 @@ export function InterviewPanel({
             <p className="voice-guidance">
               {voiceGuidance}
             </p>
-            <button
-              className="button button-primary"
-              disabled={!transcript.trim()}
-              onClick={onFinishVoice}
-            >
-              Terminar y crear mi ruta
-              <ArrowRight aria-hidden="true" size={17} />
-            </button>
-            <button className="text-action" onClick={onUseText}>
-              Continuar por escrito
-            </button>
+            {!building ? (
+              <>
+                <button
+                  className="button button-primary"
+                  disabled={!transcript.trim()}
+                  onClick={onFinishVoice}
+                >
+                  Terminar y crear mi ruta
+                  <ArrowRight aria-hidden="true" size={17} />
+                </button>
+                <button className="text-action" onClick={onUseText}>
+                  Continuar por escrito
+                </button>
+              </>
+            ) : null}
           </div>
         ) : null}
 
@@ -151,12 +162,7 @@ export function InterviewPanel({
         <pre aria-live="polite">
           {transcript || "Tus respuestas aparecerán aquí mientras conversas."}
         </pre>
-        <div className="signal-strip">
-          <span>Objetivo</span>
-          <span>Experiencia</span>
-          <span>Tiempo</span>
-          <span>Formato</span>
-        </div>
+        <ProgressiveRoutePreview preview={preview} building={building} />
       </aside>
     </div>
   );

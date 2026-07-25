@@ -26,6 +26,65 @@ async function seedDemoSession(page: Page) {
   );
 }
 
+const writtenAnswers = [
+  "Aprobar CLF-C02 para cambiar de rol",
+  "He usado S3 y EC2 en proyectos personales",
+  "150 minutos por semana",
+  "Dentro de ocho semanas",
+  "Practicando y explicando en voz alta",
+  "Demasiada teoría sin comprobar lo aprendido",
+] as const;
+
+async function runWrittenIntake(browser: Browser, run: number) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  let profileRequest: {
+    answers?: Array<{ questionId?: string; answer?: string }>;
+  } | undefined;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/profile") && request.method() === "POST") {
+      profileRequest = request.postDataJSON() as typeof profileRequest;
+    }
+  });
+
+  await test.step(`entrevista escrita real ${run}`, async () => {
+    await page.goto("/interview");
+    await page
+      .getByRole("button", { name: "Responder por escrito" })
+      .click();
+
+    for (const [index, answer] of writtenAnswers.entries()) {
+      await page.getByRole("textbox").fill(answer);
+      await page
+        .getByRole("button", {
+          name:
+            index === writtenAnswers.length - 1
+              ? "Crear mi perfil"
+              : "Continuar",
+        })
+        .click();
+    }
+
+    await expect(
+      page.getByRole("heading", { name: "Tu ruta Cloud Practitioner" }),
+    ).toBeVisible();
+    expect(profileRequest).toBeDefined();
+    expect(profileRequest?.answers?.map((answer) => answer.questionId)).toEqual(
+      expect.arrayContaining([
+        "goal",
+        "weekly_minutes",
+        "experience_level",
+        "preferred_formats",
+      ]),
+    );
+  });
+
+  await context.close();
+}
+
 async function runJudgedPath(browser: Browser, run: number) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -104,6 +163,8 @@ async function runJudgedPath(browser: Browser, run: number) {
 test("el camino juzgado funciona dos veces con el respaldo local", async ({
   browser,
 }) => {
+  await runWrittenIntake(browser, 1);
+  await runWrittenIntake(browser, 2);
   await runJudgedPath(browser, 1);
   await runJudgedPath(browser, 2);
 });

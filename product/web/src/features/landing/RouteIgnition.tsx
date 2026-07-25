@@ -1,10 +1,11 @@
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Route as RouteIcon } from "lucide-react";
 import {
   LazyMotion,
   domAnimation,
   m,
+  useMotionValueEvent,
   useScroll,
   useTransform,
   type MotionValue,
@@ -22,9 +23,11 @@ import {
   REROUTE_WINDOW,
   SIGNAL_PULSE,
   reflowedPosition,
+  routeIgnitionPhase,
   useStaticIgnitionScene,
   type IgnitionEdge,
   type IgnitionNode,
+  type IgnitionPhase,
 } from "./routeIgnitionModel";
 import "./routeIgnition.css";
 
@@ -110,35 +113,36 @@ function NodeGlyph({
   );
 }
 
-function SceneTags({
-  gapOpacity,
-  insertedOpacity,
-  masteryOpacity,
-}: {
-  gapOpacity?: MotionValue<number>;
-  insertedOpacity?: MotionValue<number>;
-  masteryOpacity?: MotionValue<number>;
-}) {
+function SceneTags({ phase }: { phase: IgnitionPhase }) {
   return (
     <>
-      <m.p
-        className="ignition-tag ignition-tag--gap"
-        style={gapOpacity ? { opacity: gapOpacity } : { opacity: 0 }}
+      <p
+        className={
+          phase === "gap"
+            ? "ignition-tag ignition-tag--gap ignition-tag--visible"
+            : "ignition-tag ignition-tag--gap"
+        }
       >
         {landingCopy.gapLabel}
-      </m.p>
-      <m.p
-        className="ignition-tag ignition-tag--violet"
-        style={insertedOpacity ? { opacity: insertedOpacity } : { opacity: 1 }}
+      </p>
+      <p
+        className={
+          phase === "reroute" || phase === "mastery"
+            ? "ignition-tag ignition-tag--violet ignition-tag--visible"
+            : "ignition-tag ignition-tag--violet"
+        }
       >
         {landingCopy.insertedLabel}
-      </m.p>
-      <m.p
-        className="ignition-tag ignition-tag--green"
-        style={masteryOpacity ? { opacity: masteryOpacity } : { opacity: 1 }}
+      </p>
+      <p
+        className={
+          phase === "mastery"
+            ? "ignition-tag ignition-tag--green ignition-tag--visible"
+            : "ignition-tag ignition-tag--green"
+        }
       >
         {landingCopy.recalibratedLabel}
-      </m.p>
+      </p>
     </>
   );
 }
@@ -242,21 +246,21 @@ function ScrubScene({ target }: { target: RefObject<HTMLElement | null> }) {
     [GAP_WINDOW.appear, GAP_WINDOW.settled, GAP_WINDOW.fadeStart, GAP_WINDOW.gone],
     [0, 1, 1, 0],
   );
-  const gapLabelOpacity = useTransform(
-    scrollYProgress,
-    [GAP_WINDOW.appear + 0.02, GAP_WINDOW.settled + 0.02, MASTERY_WINDOW.start, 0.97],
-    [0, 1, 1, 0],
-  );
-  const insertedLabelOpacity = useTransform(
-    scrollYProgress,
-    [REROUTE_WINDOW.start + 0.04, REROUTE_WINDOW.start + 0.1],
-    [0, 1],
-  );
   const masteryOpacity = useTransform(
     scrollYProgress,
     [MASTERY_WINDOW.start, MASTERY_WINDOW.settled],
     [0, 1],
   );
+
+  // HTML evidence tags follow the discrete phase model instead of per-frame
+  // MotionValues; they re-render only when the phase actually changes.
+  const [phase, setPhase] = useState<IgnitionPhase>(() =>
+    routeIgnitionPhase(scrollYProgress.get()),
+  );
+  useMotionValueEvent(scrollYProgress, "change", (value) => {
+    const next = routeIgnitionPhase(value);
+    setPhase((previous) => (previous === next ? previous : next));
+  });
 
   const staticEdges = IGNITION_EDGES.filter((edge) => !edge.reflows);
   const reflowEdges = IGNITION_EDGES.filter((edge) => edge.reflows);
@@ -271,24 +275,6 @@ function ScrubScene({ target }: { target: RefObject<HTMLElement | null> }) {
         focusable="false"
         role="presentation"
       >
-        <g className="ignition-ghost">
-          {IGNITION_EDGES.filter(
-            (edge) => edge.kind === "base",
-          ).map((edge) => (
-            <path className="ignition-edge" d={edge.d} key={`ghost-${edge.id}`} />
-          ))}
-          {IGNITION_NODES.filter(
-            (node) => node.tone !== "inserted",
-          ).map((node) => (
-            <NodeGlyph
-              key={`ghost-${node.id}`}
-              node={node}
-              cx={node.cx}
-              cy={node.cy}
-              mastered={false}
-            />
-          ))}
-        </g>
         <g>
           {staticEdges.map((edge) => (
             <ScrubEdge
@@ -344,11 +330,7 @@ function ScrubScene({ target }: { target: RefObject<HTMLElement | null> }) {
           ))}
         </m.g>
       </svg>
-      <SceneTags
-        gapOpacity={gapLabelOpacity}
-        insertedOpacity={insertedLabelOpacity}
-        masteryOpacity={masteryOpacity}
-      />
+      <SceneTags phase={phase} />
     </div>
   );
 }
@@ -388,7 +370,7 @@ function StaticScene() {
           );
         })}
       </svg>
-      <SceneTags />
+      <SceneTags phase="mastery" />
     </div>
   );
 }

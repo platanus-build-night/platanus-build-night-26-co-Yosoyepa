@@ -9,6 +9,7 @@ const baseProps = {
   total: 6,
   answer: "",
   transcript: "",
+  preview: { nodes: [], edges: [] },
   onAnswer: vi.fn(),
   onConsent: vi.fn(),
   onUseText: vi.fn(),
@@ -70,5 +71,23 @@ describe("InterviewPanel", () => {
     expect(
       screen.getByText(/solo después prepararemos la conexión/i),
     ).toBeVisible();
+  });
+
+  it("locks manual exits while the route is being built", () => {
+    render(
+      <InterviewPanel
+        {...baseProps}
+        status="building-route"
+        transcript="Tú: Quiero aprobar"
+      />,
+    );
+
+    expect(screen.getByText(/estoy ordenando tu ruta/i)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /terminar y crear/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /continuar por escrito/i }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -35,6 +35,7 @@ export const cloudpathApi = {
     requestJson<ProfileResponse>("/api/profile", {
       method: "POST",
       body,
+      headers: { "X-CloudPath-Session": getAnonymousSessionId() },
       timeoutMs: 16_000,
       validate: validatesProfile,
     }),

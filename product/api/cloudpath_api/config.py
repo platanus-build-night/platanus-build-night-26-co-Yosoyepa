@@ -57,6 +57,12 @@ class SessionBudget(BaseModel):
     # Process-wide cap on minted tokens. A browser can rotate the anonymous
     # session id, so the per-session caps alone cannot protect the budget.
     max_voice_tokens_global: int = 25
+    # Route generation is an exactly-once enrichment per anonymous intake.
+    # Keep it separate from later Claude-backed learning adaptations.
+    max_claude_profile_calls: int = 1
+    # The browser controls its anonymous session id, so per-session limits are
+    # backed by one process-wide ceiling for demo-scale spend protection.
+    max_claude_profile_calls_global: int = 25
     max_claude_calls: int = 3
     max_mcp_queries: int = 2
     ttl_seconds: int = 3600

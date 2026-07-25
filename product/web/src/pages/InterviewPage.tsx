@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { cloudpathApi } from "../api/cloudpath";
@@ -9,6 +9,14 @@ import type {
 } from "../contracts/generated/contracts";
 import { InterviewPanel } from "../features/interview/InterviewPanel";
 import "../features/interview/interview.css";
+import { projectInterviewRoute } from "../features/interview/interviewRoutePreview";
+import {
+  mergeComplete,
+  mergeSignal,
+  toProfileAnswers,
+  writtenAnswerToSignal,
+  type LearningSignals,
+} from "../features/interview/interviewSignals";
 import { useVoiceSession } from "../features/interview/useVoiceSession";
 import { useSession } from "../state/SessionProvider";
 
@@ -19,18 +27,12 @@ export default function InterviewPage() {
   const [reason, setReason] = useState<string>();
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState("");
-  const [answers, setAnswers] = useState<InterviewAnswer[]>([]);
   const [validationError, setValidationError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
-
-  const voice = useVoiceSession({
-    onTranscript: (transcript) =>
-      dispatch({ type: "interview/transcript", payload: transcript }),
-    onFallback: (message) => {
-      setForceText(true);
-      setReason(message);
-    },
-  });
+  const [signals, setSignals] = useState<LearningSignals>({});
+  const signalsRef = useRef<LearningSignals>({});
+  const transcriptRef = useRef("");
+  const completionStartedRef = useRef(false);
 
   async function createProfile(
     finalAnswers: InterviewAnswer[],
@@ -52,8 +54,10 @@ export default function InterviewPage() {
       });
       dispatch({ type: "profile/loaded", payload: response });
       dispatch({ type: "interview/transcript", payload: "" });
+      transcriptRef.current = "";
       navigate("/route");
     } catch {
+      completionStartedRef.current = false;
       setSubmitting(false);
       setForceText(true);
       setReason(
@@ -63,6 +67,39 @@ export default function InterviewPage() {
       window.clearTimeout(warning);
     }
   }
+
+  async function createProfileOnce(
+    finalSignals: LearningSignals,
+    transcript: string,
+  ) {
+    if (completionStartedRef.current) return;
+    completionStartedRef.current = true;
+    await createProfile(toProfileAnswers(finalSignals), transcript);
+  }
+
+  const voice = useVoiceSession({
+    onTranscript: (transcript) => {
+      transcriptRef.current = transcript;
+      dispatch({ type: "interview/transcript", payload: transcript });
+    },
+    onFallback: (message) => {
+      setForceText(true);
+      setReason(message);
+    },
+    onSignal: (signal) => {
+      setSignals((current) => {
+        const next = mergeSignal(current, signal);
+        signalsRef.current = next;
+        return next;
+      });
+    },
+    onAutoComplete: (complete) => {
+      const finalSignals = mergeComplete(signalsRef.current, complete);
+      signalsRef.current = finalSignals;
+      setSignals(finalSignals);
+      void createProfileOnce(finalSignals, transcriptRef.current);
+    },
+  });
 
   function submitWrittenAnswer() {
     const clean = answer.trim();
@@ -76,17 +113,21 @@ export default function InterviewPage() {
     if (!currentQuestion) {
       return;
     }
-    const nextAnswer = {
+    const nextAnswer: InterviewAnswer = {
       questionId: currentQuestion.id,
       answer: clean,
     };
-    const nextAnswers = [...answers, nextAnswer];
-    setAnswers(nextAnswers);
     dispatch({ type: "interview/answered", payload: nextAnswer });
+    const signal = writtenAnswerToSignal(currentQuestion.id, clean);
+    if (signal) {
+      const nextSignals = mergeSignal(signalsRef.current, signal);
+      signalsRef.current = nextSignals;
+      setSignals(nextSignals);
+    }
     setAnswer("");
     setValidationError(undefined);
     if (step + 1 === interviewQuestions.length) {
-      void createProfile(nextAnswers, voice.transcript);
+      void createProfileOnce(signalsRef.current, transcriptRef.current);
       return;
     }
     setStep((current) => current + 1);
@@ -94,7 +135,7 @@ export default function InterviewPage() {
 
   async function finishVoice() {
     await voice.finish();
-    await createProfile(answers, voice.transcript);
+    await createProfileOnce(signalsRef.current, transcriptRef.current);
   }
 
   async function useWrittenMode() {
@@ -112,6 +153,7 @@ export default function InterviewPage() {
     : forceText
       ? "text"
       : voice.state.status;
+  const preview = useMemo(() => projectInterviewRoute(signals), [signals]);
 
   return (
     <div className="interview-page">
@@ -124,6 +166,7 @@ export default function InterviewPage() {
         answer={answer}
         transcript={voice.transcript}
         validationError={validationError}
+        preview={preview}
         onAnswer={setAnswer}
         onConsent={() => void voice.start()}
         onUseText={() => void useWrittenMode()}

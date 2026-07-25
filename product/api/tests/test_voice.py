@@ -125,6 +125,43 @@ def test_request_body_locks_model_via_bidi_generate_content_setup(
     assert payload["newSessionExpireTime"] < payload["expireTime"]
 
 
+def test_auth_token_locks_structured_interview_tools(
+    live_settings: Settings,
+) -> None:
+    payload = gemini._build_auth_token_request(
+        live_settings, datetime(2026, 7, 24, 12, 0, tzinfo=UTC)
+    )
+    declarations = payload["bidiGenerateContentSetup"]["tools"][0][
+        "functionDeclarations"
+    ]
+
+    assert [item["name"] for item in declarations] == [
+        "record_learning_signal",
+        "complete_learning_intake",
+    ]
+    complete = declarations[1]["parameters"]
+    assert complete["required"] == [
+        "goal",
+        "weekly_minutes",
+        "experience_level",
+        "preferred_formats",
+    ]
+    assert complete["properties"]["weekly_minutes"]["type"] == "INTEGER"
+    assert complete["properties"]["preferred_formats"]["items"]["enum"] == [
+        "video",
+        "text",
+        "practice",
+        "oral_explanation",
+    ]
+
+
+def test_interview_instruction_requires_tool_completion() -> None:
+    instruction = gemini.INTERVIEW_SYSTEM_INSTRUCTION.lower()
+    assert "complete_learning_intake" in instruction
+    assert "exactamente una vez" in instruction
+    assert "no significa que la entrevista termino" in instruction
+
+
 def test_transport_targets_live_api_v1beta() -> None:
     assert "/v1beta/" in gemini.AUTH_TOKENS_URL
 

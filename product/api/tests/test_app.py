@@ -12,9 +12,14 @@ from fastapi.testclient import TestClient
 from cloudpath_api.config import SessionBudget, Settings
 from cloudpath_api.main import create_app
 from cloudpath_api.session import (
+    BudgetExceeded,
+    BudgetKind,
+    GlobalClaudeProfileBudget,
+    GlobalClaudeProfileBudgetExceeded,
     SESSION_HEADER,
     GlobalBudgetExceeded,
     GlobalVoiceBudget,
+    SessionBudgetTracker,
 )
 from cloudpath_api.store import load_demo_attempt
 
@@ -137,6 +142,42 @@ def test_global_voice_cap_is_atomic_under_concurrency() -> None:
         try:
             budget.spend()
         except GlobalBudgetExceeded:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        accepted = list(pool.map(try_spend, range(100)))
+
+    assert sum(accepted) == 7
+    assert budget.remaining() == 0
+
+
+def test_same_session_claude_profile_cap_is_atomic_under_concurrency() -> None:
+    tracker = SessionBudgetTracker(
+        SessionBudget(max_claude_profile_calls=1)
+    )
+
+    def try_spend(_: int) -> bool:
+        try:
+            tracker.spend("same-session", BudgetKind.CLAUDE_PROFILE)
+        except BudgetExceeded:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        accepted = list(pool.map(try_spend, range(100)))
+
+    assert sum(accepted) == 1
+    assert tracker.remaining("same-session", BudgetKind.CLAUDE_PROFILE) == 0
+
+
+def test_global_claude_profile_cap_is_atomic_under_concurrency() -> None:
+    budget = GlobalClaudeProfileBudget(limit=7)
+
+    def try_spend(_: int) -> bool:
+        try:
+            budget.spend()
+        except GlobalClaudeProfileBudgetExceeded:
             return False
         return True
 
