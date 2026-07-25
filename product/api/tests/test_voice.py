@@ -7,7 +7,8 @@ this slice must be provable on its own.
 The contract under test is not "voice works". It is: the API key never reaches
 the browser, a broken or unconfigured Gemini degrades with HTTP 200 so the
 written interview can take over, the mint is never retried, the token is
-single-use with session resumption, one session mints at most one token, the
+single-use with one uninterrupted connection and a written fallback on drop,
+one session mints at most one token, the
 process-wide cap holds even when the client rotates session ids, and every
 app instance carries its own isolated budgets.
 """
@@ -102,21 +103,23 @@ def test_successful_mint_returns_locked_model_and_future_expiry(
     assert datetime.fromisoformat(body["expiresAt"]) > datetime.now(tz=UTC)
 
 
-def test_request_body_locks_model_via_live_connect_constraints(
+def test_request_body_locks_model_via_bidi_generate_content_setup(
     live_settings: Settings,
 ) -> None:
-    """Current `v1beta` shape: constraints lock the session server-side."""
+    """Compatible `v1beta` shape: the full setup locks the session server-side."""
     payload = gemini._build_auth_token_request(live_settings, datetime.now(tz=UTC))
 
     assert "fieldMask" not in payload
-    assert "bidiGenerateContentSetup" not in payload
-    constraints = payload["liveConnectConstraints"]
-    assert constraints["model"] == f"models/{live_settings.gemini_live_model}"
-    config = constraints["config"]
-    assert config["responseModalities"] == ["AUDIO"]
-    assert config["sessionResumption"] == {}
-    assert config["inputAudioTranscription"] == {}
-    assert config["outputAudioTranscription"] == {}
+    assert "liveConnectConstraints" not in payload
+    setup = payload["bidiGenerateContentSetup"]
+    assert setup["model"] == f"models/{live_settings.gemini_live_model}"
+    assert setup["generationConfig"]["responseModalities"] == ["AUDIO"]
+    assert "sessionResumption" not in setup
+    assert setup["systemInstruction"] == {
+        "parts": [{"text": gemini.INTERVIEW_SYSTEM_INSTRUCTION}]
+    }
+    assert setup["inputAudioTranscription"] == {}
+    assert setup["outputAudioTranscription"] == {}
     # Risk-review invariants: single use, short expiry, short open window.
     assert payload["uses"] == 1 == gemini.TOKEN_MAX_USES
     assert payload["newSessionExpireTime"] < payload["expireTime"]
@@ -218,7 +221,7 @@ def test_provider_timeout_degrades_instead_of_failing(
 def test_second_token_request_in_a_session_is_rejected(
     demo_settings: Settings,
 ) -> None:
-    """One voice session per interview; reconnects ride session resumption."""
+    """One voice session per interview; a dropped connection falls back to text."""
     with TestClient(build_app(demo_settings)) as client:
         assert post_token(client).status_code == 200
         response = post_token(client)
