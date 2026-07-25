@@ -55,11 +55,12 @@ PROVIDER = ProviderName.GEMINI_LIVE.value
 
 AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
 
-# Two uses, not one: the browser may lose the WebSocket handshake on the first
-# try (flaky venue Wi-Fi during the demo). A second use lets it reconnect
-# without minting again, which would cost another voice-session budget unit.
-# `VoiceTokenResponse.max_uses` bounds this to 1-2.
-TOKEN_MAX_USES = 2
+# One use, not two. A minted token starts exactly one Live session; a failed
+# WebSocket handshake does not get a free second attempt on the same
+# credential. In-session reconnects are covered by `sessionResumption`, which
+# lets the client resume the session with the same token without consuming
+# another use. Risk-review decision: smaller blast radius for a leaked token.
+TOKEN_MAX_USES = 1
 
 # The browser must open the connection within this window, or the token is
 # dead. This is the number the frontend must act on, so it is what we report as
@@ -108,6 +109,10 @@ def _build_auth_token_request(settings: Settings, now: datetime) -> dict[str, An
             "model": f"models/{settings.gemini_live_model}",
             "config": {
                 "responseModalities": ["AUDIO"],
+                # Lets the client re-establish a dropped connection within the
+                # session without spending another token use; this is what
+                # makes `uses: 1` survivable on flaky venue Wi-Fi.
+                "sessionResumption": {},
                 "systemInstruction": {
                     "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
                 },
@@ -206,5 +211,9 @@ async def mint_voice_token(
         provider=PROVIDER,
         warn_s=settings.timeouts.gemini_warn_s,
         hard_s=hard_s,
-        retry=True,
+        # Minting is not idempotent: if the request reached Gemini but the
+        # response was lost, a retry would mint a second token against the
+        # same budget unit. Fail instead; the route degrades to the written
+        # interview and the session may mint once more on the next attempt.
+        retry=False,
     )

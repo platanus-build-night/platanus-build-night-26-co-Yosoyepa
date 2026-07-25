@@ -6,13 +6,14 @@ this slice must be provable on its own.
 
 The contract under test is not "voice works". It is: the API key never reaches
 the browser, a broken or unconfigured Gemini degrades with HTTP 200 so the
-written interview can take over, one session mints at most one token, and the
-process-wide cap holds even when the client rotates session ids.
+written interview can take over, the mint is never retried, the token is
+single-use with session resumption, one session mints at most one token, the
+process-wide cap holds even when the client rotates session ids, and every
+app instance carries its own isolated budgets.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -21,8 +22,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from cloudpath_api.config import ProviderTimeouts, Settings, get_settings
-from cloudpath_api.deps import get_global_voice_budget, reset_budget_tracker
+from cloudpath_api.config import ProviderTimeouts, Settings
+from cloudpath_api.deps import install_app_state
 from cloudpath_api.providers import gemini
 from cloudpath_api.routes import voice
 from cloudpath_api.session import SESSION_HEADER, GlobalVoiceBudget
@@ -34,20 +35,17 @@ ALLOWED_ORIGIN = "http://localhost:5173"
 def build_app(
     settings: Settings, global_budget: GlobalVoiceBudget | None = None
 ) -> FastAPI:
-    """Minimal app: this router only, mounted where `main.py` mounts it."""
+    """Minimal app: this router only, mounted where `main.py` mounts it.
+
+    Every call builds a fresh app with fresh app-scoped state, so tests are
+    isolated by construction — there is no module singleton to reset.
+    """
     app = FastAPI()
     app.include_router(voice.router, prefix="/api")
-    app.dependency_overrides[get_settings] = lambda: settings
+    install_app_state(app, settings)
     if global_budget is not None:
-        app.dependency_overrides[get_global_voice_budget] = lambda: global_budget
+        app.state.global_voice_budget = global_budget
     return app
-
-
-@pytest.fixture(autouse=True)
-def _clean_budget() -> Iterator[None]:
-    reset_budget_tracker()
-    yield
-    reset_budget_tracker()
 
 
 def post_token(
@@ -100,7 +98,7 @@ def test_successful_mint_returns_locked_model_and_future_expiry(
     assert body["degraded"] is False
     assert body["token"] == FAKE_TOKEN
     assert body["model"] == live_settings.gemini_live_model
-    assert 1 <= body["maxUses"] <= 2
+    assert body["maxUses"] == 1
     assert datetime.fromisoformat(body["expiresAt"]) > datetime.now(tz=UTC)
 
 
@@ -116,15 +114,32 @@ def test_request_body_locks_model_via_live_connect_constraints(
     assert constraints["model"] == f"models/{live_settings.gemini_live_model}"
     config = constraints["config"]
     assert config["responseModalities"] == ["AUDIO"]
+    assert config["sessionResumption"] == {}
     assert config["inputAudioTranscription"] == {}
     assert config["outputAudioTranscription"] == {}
-    assert payload["uses"] == gemini.TOKEN_MAX_USES
-    # Short expiry, short window to open a session, at most two uses.
+    # Risk-review invariants: single use, short expiry, short open window.
+    assert payload["uses"] == 1 == gemini.TOKEN_MAX_USES
     assert payload["newSessionExpireTime"] < payload["expireTime"]
 
 
 def test_transport_targets_live_api_v1beta() -> None:
     assert "/v1beta/" in gemini.AUTH_TOKENS_URL
+
+
+async def test_mint_is_never_retried(live_settings: Settings) -> None:
+    """Non-idempotent POST: a lost response must not mint a second token."""
+    calls = 0
+
+    async def fail_once(**kwargs: Any) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        raise ConnectionError("response lost after the mint reached Gemini")
+
+    outcome = await gemini.mint_voice_token(live_settings, transport=fail_once)
+
+    assert outcome.value is None
+    assert outcome.attempts == 1
+    assert calls == 1
 
 
 def test_response_never_carries_the_api_key(
@@ -168,6 +183,16 @@ def test_unknown_origin_is_rejected(demo_settings: Settings) -> None:
     assert response.json()["detail"]["code"] == "origin_not_allowed"
 
 
+def test_rejected_origin_spends_no_budget(demo_settings: Settings) -> None:
+    """Origin is checked first: a 403 must not consume the one allowed mint."""
+    app = build_app(demo_settings)
+    with TestClient(app) as client:
+        assert post_token(client, origin=None).status_code == 403
+        assert post_token(client, origin="https://attacker.example").status_code == 403
+        # The single session budget unit is still available.
+        assert post_token(client).status_code == 200
+
+
 def test_provider_timeout_degrades_instead_of_failing(
     live_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -193,7 +218,7 @@ def test_provider_timeout_degrades_instead_of_failing(
 def test_second_token_request_in_a_session_is_rejected(
     demo_settings: Settings,
 ) -> None:
-    """One voice session per interview; a reconnect reuses the token's 2 uses."""
+    """One voice session per interview; reconnects ride session resumption."""
     with TestClient(build_app(demo_settings)) as client:
         assert post_token(client).status_code == 200
         response = post_token(client)
@@ -222,3 +247,42 @@ def test_global_cap_holds_when_session_ids_rotate(demo_settings: Settings) -> No
 
     assert response.status_code == 429
     assert response.json()["detail"]["code"] == "global_voice_budget_exhausted"
+
+
+def test_app_instances_have_isolated_budgets(demo_settings: Settings) -> None:
+    """Spending in one app must be invisible to another app instance."""
+    app_one = build_app(demo_settings, GlobalVoiceBudget(limit=1))
+    app_two = build_app(demo_settings, GlobalVoiceBudget(limit=1))
+
+    with TestClient(app_one) as client_one:
+        assert post_token(client_one).status_code == 200
+        # Same session id, same app: session and global caps both trip.
+        assert post_token(client_one).status_code == 429
+        assert post_token(client_one, session_id="other").status_code == 429
+
+    with TestClient(app_two) as client_two:
+        # A fresh app with its own state is unaffected by app_one's spends.
+        assert post_token(client_two).status_code == 200
+
+
+def test_app_instances_have_isolated_settings(live_settings: Settings) -> None:
+    """Routes resolve the settings of *their* app, not a process singleton."""
+    demo = live_settings.model_copy(update={"demo_mode": True})
+
+    with TestClient(build_app(demo)) as demo_client:
+        demo_body = demo_client.post(
+            "/api/voice/token",
+            headers={SESSION_HEADER: "s", "origin": ALLOWED_ORIGIN},
+        ).json()
+    with TestClient(build_app(live_settings)) as live_client:
+        live_body = live_client.post(
+            "/api/voice/token",
+            headers={SESSION_HEADER: "s", "origin": ALLOWED_ORIGIN},
+        ).json()
+
+    assert demo_body["degraded"] is True
+    # The live app still attempts a real mint (which fails offline), so it
+    # degrades too — but via the provider path, not demo mode. The observable
+    # difference is that each app kept its own settings object.
+    assert demo_client.app.state.settings.demo_mode is True
+    assert live_client.app.state.settings.demo_mode is False
