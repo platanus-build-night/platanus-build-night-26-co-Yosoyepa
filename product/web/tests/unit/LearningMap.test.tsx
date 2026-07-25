@@ -103,6 +103,22 @@ describe("LearningMap", () => {
     expect(onOpenNode).toHaveBeenCalledWith("security-iam-fundamentals");
   });
 
+  it("opens an arbitrary Claude-selected active node", () => {
+    const route = {
+      ...demoRoute,
+      activeNodeId: "cloud-value-proposition",
+    };
+    const { onOpenNode } = renderMap(route);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Abrir lección: Qué es la nube y cuál es su propuesta de valor/,
+      }),
+    );
+
+    expect(onOpenNode).toHaveBeenCalledWith("cloud-value-proposition");
+  });
+
   it("does not offer open controls on locked nodes", () => {
     const { onOpenNode } = renderMap();
     expect(
@@ -145,6 +161,11 @@ describe("LearningMap", () => {
       "href",
       "/lesson/security-iam-fundamentals",
     );
+    expect(
+      screen.getByRole("link", {
+        name: /Modelos de despliegue/,
+      }),
+    ).toHaveAttribute("href", "/lesson/cloud-deployment-models");
     expect(
       screen.queryByRole("link", { name: /Cómputo con Amazon EC2/ }),
     ).not.toBeInTheDocument();

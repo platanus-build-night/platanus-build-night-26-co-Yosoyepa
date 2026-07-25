@@ -43,7 +43,8 @@ export const cloudpathApi = {
     requestJson<LessonResponse>("/api/lesson", {
       method: "POST",
       body,
-      timeoutMs: 8_000,
+      headers: { "X-CloudPath-Session": getAnonymousSessionId() },
+      timeoutMs: 18_000,
       validate: validatesLesson,
     }),
   adapt: (body: AdaptRequest) =>

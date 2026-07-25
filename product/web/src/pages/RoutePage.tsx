@@ -43,7 +43,7 @@ export default function RoutePage() {
                 className="button button-primary"
                 to={`/lesson/${activeNode.id}`}
               >
-                Continuar con IAM
+                Continuar con {activeNode.title}
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </aside>

@@ -257,7 +257,7 @@ class LessonRequest(Contract):
 class LessonResponse(Contract):
     lesson: Lesson
     degraded: bool
-    source: Literal["aws_knowledge_mcp", "local_catalog"]
+    source: Literal["claude", "minimax", "aws_knowledge_mcp", "local_catalog"]
 
 
 class AdaptRequest(Contract):

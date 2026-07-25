@@ -31,7 +31,7 @@ export function LessonView({ lesson, degraded = false }: LessonViewProps) {
         </p>
         <h1 id="lesson-title">{lesson.title}</h1>
         <p className="lesson-intro">
-          Construye el modelo mental antes de memorizar la respuesta.
+          Comprende el concepto, aplícalo y después comprueba tu dominio.
         </p>
         <div className="lesson-meta">
           <span>
@@ -46,20 +46,20 @@ export function LessonView({ lesson, degraded = false }: LessonViewProps) {
       <div className="lesson-grid">
         <section className="lesson-content" aria-labelledby="lesson-concept">
           <div className="lesson-section-label">01 · Concepto</div>
-          <h2 id="lesson-concept">Quién actúa y qué puede hacer</h2>
+          <h2 id="lesson-concept">Idea clave</h2>
           <div className="lesson-copy">{lesson.content}</div>
         </section>
 
         <aside className="lesson-activity" aria-labelledby="lesson-activity">
           <div className="lesson-section-label">02 · Ensayo</div>
-          <h2 id="lesson-activity">Compruébalo con tus palabras</h2>
+          <h2 id="lesson-activity">Ponlo en práctica</h2>
           <p>{lesson.activity}</p>
           <div className="lesson-activity__trace" aria-hidden="true">
-            <span>identidad</span>
+            <span>comprende</span>
             <i />
-            <span>política</span>
+            <span>aplica</span>
             <i />
-            <span>recurso</span>
+            <span>explica</span>
           </div>
         </aside>
       </div>

@@ -167,6 +167,8 @@
     },
     "source": {
       "enum": [
+        "claude",
+        "minimax",
         "aws_knowledge_mcp",
         "local_catalog"
       ],

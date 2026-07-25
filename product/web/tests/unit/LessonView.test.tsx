@@ -37,4 +37,26 @@ describe("LessonView", () => {
 
     expect(screen.getByText("Modo respaldo")).toBeVisible();
   });
+
+  it("uses topic-neutral learning labels", () => {
+    const lesson = {
+      ...(lessonFixture as Lesson),
+      nodeId: "cloud-value-proposition",
+      title: "Propuesta de valor de la nube",
+    };
+
+    render(
+      <MemoryRouter>
+        <LessonView lesson={lesson} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Idea clave" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Ponlo en práctica" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Quién actúa y qué puede hacer"),
+    ).not.toBeInTheDocument();
+  });
 });

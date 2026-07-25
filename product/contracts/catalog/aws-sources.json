@@ -228,6 +228,22 @@
         "cached": true
       }
     ],
+    "storage-ebs-efs": [
+      {
+        "title": "What is Amazon Elastic Block Store (Amazon EBS)?",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is Amazon Elastic File System?",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
     "network-vpc-basics": [
       {
         "title": "What is Amazon VPC?",
@@ -241,6 +257,38 @@
       {
         "title": "What is Amazon RDS?",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "tech-elasticity-scaling": [
+      {
+        "title": "What is Amazon EC2 Auto Scaling?",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is Elastic Load Balancing?",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "tech-monitoring-cloudwatch": [
+      {
+        "title": "What is Amazon CloudWatch?",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is AWS Health?",
+        "url": "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html",
         "provider": "AWS Documentation",
         "retrievedAt": "2026-07-24T09:00:00Z",
         "cached": true

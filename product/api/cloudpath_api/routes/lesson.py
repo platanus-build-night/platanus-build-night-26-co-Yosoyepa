@@ -1,28 +1,67 @@
-"""`POST /api/lesson`: the judged `IAM vs KMS` micro-lesson.
-
-Served entirely from checked-in fixtures and the curated AWS source catalog —
-the AWS Knowledge MCP enrichment is a later slice and never required. An
-unknown node is a normal client outcome, so it returns a structured 404 rather
-than an error page or a 5xx.
-"""
+"""`POST /api/lesson`: safe provider enrichment with local fallback."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from cloudpath_api.deps import BudgetDep, SessionIdDep, SettingsDep
 from cloudpath_api.models import LessonRequest, LessonResponse
+from cloudpath_api.providers.claude_lesson import generate_claude_lesson
+from cloudpath_api.providers.minimax_lesson import generate_minimax_lesson
 from cloudpath_api.services import lesson as lesson_service
+from cloudpath_api.services.lesson import LessonPlanner
+from cloudpath_api.session import BudgetExceeded, BudgetKind
 
 router = APIRouter(tags=["lesson"])
+
+
+def get_claude_lesson_planner() -> LessonPlanner:
+    return generate_claude_lesson
+
+
+def get_minimax_lesson_planner() -> LessonPlanner:
+    return generate_minimax_lesson
+
+
+ClaudeLessonPlannerDep = Annotated[
+    LessonPlanner,
+    Depends(get_claude_lesson_planner),
+]
+MiniMaxLessonPlannerDep = Annotated[
+    LessonPlanner,
+    Depends(get_minimax_lesson_planner),
+]
 
 
 @router.post(
     "/lesson",
     response_model=LessonResponse,
-    summary="Return the micro-lesson for a route node with official AWS sources",
+    summary="Return a sourced micro-lesson for a known route node",
 )
-def get_lesson(request: LessonRequest) -> LessonResponse:
-    response = lesson_service.build_lesson_response(request.node_id)
+async def get_lesson(
+    request: LessonRequest,
+    settings: SettingsDep,
+    budget: BudgetDep,
+    session_id: SessionIdDep,
+    claude_planner: ClaudeLessonPlannerDep,
+    minimax_planner: MiniMaxLessonPlannerDep,
+) -> LessonResponse:
+    def allow_provider() -> bool:
+        try:
+            budget.spend(session_id, BudgetKind.CLAUDE_CALL)
+        except BudgetExceeded:
+            return False
+        return True
+
+    response = await lesson_service.build_lesson_response(
+        request,
+        settings=settings,
+        allow_provider=allow_provider,
+        claude_planner=claude_planner,
+        minimax_planner=minimax_planner,
+    )
     if response is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

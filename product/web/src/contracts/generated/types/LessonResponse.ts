@@ -32,7 +32,7 @@ export type Retrievedat = string;
 export type Title = string;
 export type Url = string;
 export type Title1 = string;
-export type Source = "aws_knowledge_mcp" | "local_catalog";
+export type Source = "claude" | "minimax" | "aws_knowledge_mcp" | "local_catalog";
 
 export interface LessonResponse {
   degraded: Degraded;

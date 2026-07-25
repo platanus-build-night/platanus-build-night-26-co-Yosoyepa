@@ -1,8 +1,10 @@
 import demoProfileJson from "../../src/contracts/generated/fixtures/demo-profile.json";
 import demoRouteJson from "../../src/contracts/generated/fixtures/demo-route.json";
+import lessonJson from "../../src/contracts/generated/fixtures/iam-fundamentals-lesson.json";
 import type {
   AdaptationDecision,
   LearnerProfile,
+  Lesson,
   ProfileResponse,
   RouteState,
 } from "../../src/contracts/generated/contracts";
@@ -14,6 +16,7 @@ import {
 
 const demoProfile = demoProfileJson as LearnerProfile;
 const demoRoute = demoRouteJson as RouteState;
+const lesson = lessonJson as Lesson;
 
 const profileResponse: ProfileResponse = {
   profile: demoProfile,
@@ -32,6 +35,23 @@ describe("sessionReducer", () => {
     expect(next.route?.routeVersion).toBe(1);
     expect(next.providerMode).toBe("degraded");
     expect(initialSessionState.route).toBeNull();
+  });
+
+  it("clears the previous active lesson when a new profile route loads", () => {
+    const state: SessionState = {
+      ...initialSessionState,
+      profile: demoProfile,
+      route: demoRoute,
+      activeLesson: lesson,
+    };
+
+    const next = sessionReducer(state, {
+      type: "profile/loaded",
+      payload: profileResponse,
+    });
+
+    expect(next.activeLesson).toBeNull();
+    expect(state.activeLesson).toBe(lesson);
   });
 
   it("replaces an interview answer with the same question id", () => {

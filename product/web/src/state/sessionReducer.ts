@@ -25,6 +25,7 @@ export function sessionReducer(
         ...state,
         profile: action.payload.profile,
         route: action.payload.route,
+        activeLesson: null,
         providerMode: action.payload.degraded ? "degraded" : "online",
       };
     case "lesson/loaded":

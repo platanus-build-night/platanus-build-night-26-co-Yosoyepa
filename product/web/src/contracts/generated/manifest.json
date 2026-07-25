@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "product/contracts",
-  "sourceTree": "8681c20e996e83d968336d13e3538bc644f57b60",
+  "sourceTree": "89c49177cc0a97b625602eddc1cad53cec703668",
   "files": {
     "adaptation-matrix.json": "d2fd19e17d45d6882a84cc76d945775e22f3733bb7be8e79e2fa41acaaa32360",
     "fixtures/demo-profile.json": "f5d914c55112020a22307125d07d8e853ab1afcb81b429a6b543d9dbc17aa072",
@@ -15,7 +15,7 @@
     "schemas/AdaptResponse.json": "2b04f260f9815ef876a2bdf8566c2979e5be5dee664428008e1b6c5d2057e3a3",
     "schemas/HealthResponse.json": "680029204abff6af20f42ccb7661350c3ecb4966ebfde7b83ec3cc0563b2eb89",
     "schemas/LessonRequest.json": "9bfe8d4e739121755ac82b23b2c78cd22fb036e724c899fdefdf4150842506b3",
-    "schemas/LessonResponse.json": "cbba91ca4577e7d693f802263e4bd4213be6ede5536181bee89e3ab2707a799c",
+    "schemas/LessonResponse.json": "4d057ebfe1e0e5c3408480adbbc28d682364270a686566410d832463040626d8",
     "schemas/ProfileRequest.json": "f97ca26b482940e60af97ad09f33ec5cba0902880a9285f63e1942c863f1a6c1",
     "schemas/ProfileResponse.json": "d2c1a235035fb95cd37b709c06ab253671651557fb052e7d0850440735e492a9",
     "schemas/VoiceTokenResponse.json": "5b11c8139f5731a5616ba318294ca1a6277601f1a6251ac9af457433b1d7b545"

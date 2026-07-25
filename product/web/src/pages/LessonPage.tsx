@@ -1,37 +1,12 @@
 import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 
-import { cloudpathApi } from "../api/cloudpath";
-import type {
-  LearnerProfile,
-  Lesson,
-  LessonResponse,
-} from "../contracts/generated/contracts";
+import type { Lesson } from "../contracts/generated/contracts";
 import { getFallbackLesson } from "../features/lesson/lessonFallback";
 import { LessonView } from "../features/lesson/LessonView";
+import { requestLesson } from "../features/lesson/requestLesson";
 import "../features/lesson/lesson.css";
 import { useSession } from "../state/SessionProvider";
-
-const lessonRequests = new Map<string, Promise<LessonResponse>>();
-
-function requestLesson(
-  profile: LearnerProfile,
-  nodeId: string,
-): Promise<LessonResponse> {
-  const key = `${nodeId}:${profile.experienceLevel}:${profile.weeklyMinutes}:${profile.preferredFormats.join(",")}`;
-  const existing = lessonRequests.get(key);
-  if (existing) {
-    return existing;
-  }
-  const request = cloudpathApi
-    .lesson({ profile, nodeId })
-    .catch((error: unknown) => {
-      lessonRequests.delete(key);
-      throw error;
-    });
-  lessonRequests.set(key, request);
-  return request;
-}
 
 export default function LessonPage() {
   const { nodeId = "" } = useParams();
@@ -41,14 +16,20 @@ export default function LessonPage() {
   );
   const [degraded, setDegraded] = useState(false);
   const [warning, setWarning] = useState<string>();
-  const [failed, setFailed] = useState(false);
+  const [failedNodeId, setFailedNodeId] = useState<string | null>(null);
+  const routeNode = state.route?.nodes.find((node) => node.id === nodeId);
+  const routeNodeId = routeNode?.id;
+  const currentLesson = lesson?.nodeId === nodeId ? lesson : null;
 
   useEffect(() => {
-    if (!state.profile || !nodeId || lesson?.nodeId === nodeId) {
+    if (!state.profile || !nodeId || !routeNodeId || currentLesson) {
       return;
     }
 
     let active = true;
+    setFailedNodeId(null);
+    setWarning(undefined);
+    setDegraded(false);
     const warningTimer = window.setTimeout(() => {
       if (active) {
         setWarning(
@@ -80,7 +61,7 @@ export default function LessonPage() {
         }
         const fallback = getFallbackLesson(nodeId);
         if (!fallback) {
-          setFailed(true);
+          setFailedNodeId(nodeId);
           return;
         }
         setLesson(fallback);
@@ -95,24 +76,28 @@ export default function LessonPage() {
       active = false;
       window.clearTimeout(warningTimer);
     };
-  }, [dispatch, lesson?.nodeId, nodeId, state.profile]);
+  }, [currentLesson, dispatch, nodeId, routeNodeId, state.profile]);
 
   if (!state.profile) {
     return <Navigate replace to="/interview" />;
   }
 
-  if (failed) {
+  if (!nodeId || !state.route || !routeNode) {
+    return <Navigate replace to="/route" />;
+  }
+
+  if (failedNodeId === nodeId) {
     return (
       <section className="lesson-page lesson-error">
         <h1>Esta microlección aún no está disponible.</h1>
-        <a className="button button-secondary" href="/route">
+        <Link className="button button-secondary" to="/route">
           Volver a mi ruta
-        </a>
+        </Link>
       </section>
     );
   }
 
-  if (!lesson) {
+  if (!currentLesson) {
     return (
       <section className="lesson-page lesson-loading" role="status">
         <p>{warning ?? "Consultando la microlección y sus fuentes…"}</p>
@@ -127,7 +112,7 @@ export default function LessonPage() {
           {warning}
         </p>
       ) : null}
-      <LessonView lesson={lesson} degraded={degraded} />
+      <LessonView lesson={currentLesson} degraded={degraded} />
     </section>
   );
 }

@@ -140,20 +140,10 @@ export const FORMAT_LABELS: Record<LearningFormat, string> = {
   oral_explanation: "Explicación oral",
 };
 
-export const MVP_LESSON_NODE_IDS = [
-  "security-iam-fundamentals",
-  "security-iam-vs-kms",
-] as const;
-
-function hasMvpLesson(nodeId: string): boolean {
-  return MVP_LESSON_NODE_IDS.some((id) => id === nodeId);
-}
-
 export function isNodeOpenable(
   node: LearningNode,
   activeNodeId?: string | null,
 ): boolean {
-  if (!hasMvpLesson(node.id)) return false;
   if (node.id === activeNodeId) return true;
   return (
     node.status === "available" ||
