@@ -5,7 +5,18 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from cloudpath_api.providers.base import bounded_call
+from cloudpath_api.models import ProviderState
+from cloudpath_api.providers.base import (
+    ProviderResponseRejected,
+    ProviderUnsafeToRetry,
+    bounded_call,
+)
+
+
+def test_provider_response_rejected_has_fixed_safe_message() -> None:
+    error = ProviderResponseRejected()
+
+    assert str(error) == "provider response rejected"
 
 
 async def test_failure_log_renders_safe_metadata_without_exception_text(
@@ -102,3 +113,50 @@ async def test_timeout_is_not_retried_even_when_allowlisted() -> None:
     assert outcome.reason == "timeout"
     assert outcome.attempts == 1
     assert calls == 1
+
+
+async def test_unsafe_error_is_not_retried_even_when_allowlisted(caplog) -> None:
+    calls = 0
+    secret = "private-provider-response"
+
+    async def operation() -> str:
+        nonlocal calls
+        calls += 1
+        raise ProviderUnsafeToRetry(secret)
+
+    with caplog.at_level(logging.WARNING, logger="cloudpath.providers"):
+        outcome = await bounded_call(
+            operation,
+            provider="claude",
+            warn_s=1.0,
+            hard_s=1.0,
+            retry=True,
+            retry_for=(Exception,),
+        )
+
+    assert outcome.reason == "unsafe_to_retry:ProviderUnsafeToRetry"
+    assert outcome.attempts == 1
+    assert calls == 1
+    assert secret not in caplog.text
+
+
+async def test_exhausted_deadline_is_degraded_without_calling_operation() -> None:
+    calls = 0
+
+    async def operation() -> str:
+        nonlocal calls
+        calls += 1
+        return "unexpected"
+
+    outcome = await bounded_call(
+        operation,
+        provider="claude",
+        warn_s=1.0,
+        hard_s=0.0,
+        retry=True,
+        retry_for=(ProviderResponseRejected,),
+    )
+
+    assert outcome.reason == "deadline_exhausted"
+    assert outcome.state is ProviderState.DEGRADED
+    assert calls == 0

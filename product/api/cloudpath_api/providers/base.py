@@ -25,6 +25,18 @@ class ProviderUnsafeToRetry(Exception):
     """Raised by an adapter when repeating the call would not be safe."""
 
 
+class ProviderResponseRejected(ValueError):
+    """A provider response failed local format or schema validation.
+
+    The exception deliberately carries only a fixed message. Adapters should
+    use it as the retry allowlist boundary without attaching provider output,
+    learner content, prompts, or validation details.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("provider response rejected")
+
+
 @dataclass(slots=True)
 class ProviderOutcome(Generic[T]):
     """Result of a bounded provider call.
@@ -124,7 +136,9 @@ async def bounded_call(
 
     duration = loop.time() - started
     state = (
-        ProviderState.DEGRADED if reason == "timeout" else ProviderState.UNAVAILABLE
+        ProviderState.DEGRADED
+        if reason in {"timeout", "deadline_exhausted"}
+        else ProviderState.UNAVAILABLE
     )
     logger.warning(
         (

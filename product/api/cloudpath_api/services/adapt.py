@@ -107,8 +107,11 @@ def _hydrate_provider_draft(
     operations: list[AdaptationOperation] = []
     evidence_node_ids = [request.attempts[-1].node_id]
     seen_targets: set[str] = set()
+    rejected_count = 0
 
     def reject(category: str) -> None:
+        nonlocal rejected_count
+        rejected_count += 1
         # Keep the category in the rendered message because Railway's default
         # formatter does not retain ``LogRecord.extra`` fields. Never include
         # draft text, provider payloads, prompts, or learner input here.
@@ -195,11 +198,45 @@ def _hydrate_provider_draft(
         )
         raise ValueError("provider draft has no valid operations")
 
+    diagnosis = draft.diagnosis
+    rationale = draft.rationale
+    if rejected_count:
+        attempt_node_id = request.attempts[-1].node_id
+        accepted_changes: list[str] = []
+        for operation in operations:
+            if isinstance(operation, ReinforceNodeOperation):
+                accepted_changes.append(
+                    f"reforzar «{operation.node_id}» "
+                    f"({operation.mastery_delta:+d} dominio)"
+                )
+            else:
+                accepted_changes.append(
+                    f"insertar «{operation.node.id}» después de "
+                    f"«{operation.after_node_id}»"
+                )
+        diagnosis = (
+            "La evidencia reciente requiere ajustar de forma segura "
+            f"«{attempt_node_id}»."
+        )
+        rationale = (
+            "CloudPath descartó cambios no seguros y conservará únicamente "
+            "la adaptación validada: "
+            + "; ".join(accepted_changes)
+            + "."
+        )
+        logger.warning(
+            "adapt draft partially accepted provider=%s "
+            "category=invalid_operations_discarded accepted=%d rejected=%d",
+            provider,
+            len(operations),
+            rejected_count,
+        )
+
     try:
         decision = AdaptationDecision(
             request_route_version=request.route_version,
-            diagnosis=draft.diagnosis,
-            rationale=draft.rationale,
+            diagnosis=diagnosis,
+            rationale=rationale,
             operations=operations,
             source_refs=_source_refs(evidence_node_ids, catalog),
         )

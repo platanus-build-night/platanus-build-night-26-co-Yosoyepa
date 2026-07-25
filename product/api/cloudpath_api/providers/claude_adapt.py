@@ -14,7 +14,12 @@ from cloudpath_api.models import (
     LearningFormat,
     ProviderName,
 )
-from cloudpath_api.providers.base import ProviderOutcome, bounded_call, not_configured
+from cloudpath_api.providers.base import (
+    ProviderOutcome,
+    ProviderResponseRejected,
+    bounded_call,
+    not_configured,
+)
 from cloudpath_api.store import Blueprint, SourceCatalog
 
 SUBMIT_ADAPTATION_TOOL = "submit_adaptation_draft"
@@ -146,11 +151,14 @@ def _extract(response: Any) -> AdaptationDraft:
         if getattr(block, "type", None) == "tool_use"
     ]
     if len(blocks) != 1:
-        raise ValueError("Claude must return exactly one adaptation tool_use")
+        raise ProviderResponseRejected()
     block = blocks[0]
     if getattr(block, "name", None) != SUBMIT_ADAPTATION_TOOL:
-        raise ValueError("Claude returned an unknown adaptation tool")
-    return AdaptationDraft.model_validate(getattr(block, "input", None))
+        raise ProviderResponseRejected()
+    try:
+        return AdaptationDraft.model_validate(getattr(block, "input", None))
+    except ValueError as error:
+        raise ProviderResponseRejected() from error
 
 
 async def _create(
@@ -216,5 +224,5 @@ async def generate_claude_adaptation(
         warn_s=settings.timeouts.claude_adapt_warn_s,
         hard_s=settings.timeouts.claude_adapt_hard_s,
         retry=True,
-        retry_for=(ValueError,),
+        retry_for=(ProviderResponseRejected,),
     )

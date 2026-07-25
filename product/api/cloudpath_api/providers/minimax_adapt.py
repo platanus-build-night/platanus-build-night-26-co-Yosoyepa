@@ -8,7 +8,12 @@ from anthropic import AsyncAnthropic
 
 from cloudpath_api.config import Settings
 from cloudpath_api.models import AdaptRequest, ProviderName
-from cloudpath_api.providers.base import ProviderOutcome, bounded_call, not_configured
+from cloudpath_api.providers.base import (
+    ProviderOutcome,
+    ProviderResponseRejected,
+    bounded_call,
+    not_configured,
+)
 from cloudpath_api.providers.claude_adapt import (
     ADAPT_SYSTEM_PROMPT,
     SUBMIT_ADAPTATION_TOOL,
@@ -84,5 +89,5 @@ async def generate_minimax_adaptation(
         warn_s=settings.timeouts.minimax_adapt_warn_s,
         hard_s=settings.timeouts.minimax_adapt_hard_s,
         retry=True,
-        retry_for=(ValueError,),
+        retry_for=(ProviderResponseRejected,),
     )

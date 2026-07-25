@@ -314,6 +314,6 @@ async def test_personalized_lesson_deadlines_fit_frontend_window(
         )
         for call in captured
     ] == [
-        (5.0, 25.0, True, (ValueError,)),
-        (4.0, 25.0, True, (ValueError,)),
+        (5.0, 25.0, True, (claude_lesson.ProviderResponseRejected,)),
+        (4.0, 25.0, True, (minimax_lesson.ProviderResponseRejected,)),
     ]

@@ -325,6 +325,6 @@ async def test_provider_deadline_caps_fit_frontend_window(
         )
         for call in captured
     ] == [
-        (6.0, 25.0, True, (ValueError,)),
-        (5.0, 25.0, True, (ValueError,)),
+        (6.0, 25.0, True, (claude_adapt.ProviderResponseRejected,)),
+        (5.0, 25.0, True, (minimax_adapt.ProviderResponseRejected,)),
     ]

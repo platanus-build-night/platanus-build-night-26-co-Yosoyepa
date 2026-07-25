@@ -15,7 +15,12 @@ from cloudpath_api.models import (
     ProviderName,
     SourceRef,
 )
-from cloudpath_api.providers.base import ProviderOutcome, bounded_call, not_configured
+from cloudpath_api.providers.base import (
+    ProviderOutcome,
+    ProviderResponseRejected,
+    bounded_call,
+    not_configured,
+)
 from cloudpath_api.store import BlueprintNode
 
 SUBMIT_LESSON_TOOL = "submit_lesson"
@@ -102,11 +107,14 @@ def _extract(response: Any) -> LessonDraft:
         if getattr(block, "type", None) == "tool_use"
     ]
     if len(blocks) != 1:
-        raise ValueError("Claude must return exactly one lesson tool_use")
+        raise ProviderResponseRejected()
     block = blocks[0]
     if getattr(block, "name", None) != SUBMIT_LESSON_TOOL:
-        raise ValueError("Claude returned an unknown lesson tool")
-    return LessonDraft.model_validate(getattr(block, "input", None))
+        raise ProviderResponseRejected()
+    try:
+        return LessonDraft.model_validate(getattr(block, "input", None))
+    except ValueError as error:
+        raise ProviderResponseRejected() from error
 
 
 async def _create(
@@ -160,5 +168,5 @@ async def generate_claude_lesson(
         warn_s=settings.timeouts.claude_lesson_warn_s,
         hard_s=settings.timeouts.claude_lesson_hard_s,
         retry=True,
-        retry_for=(ValueError,),
+        retry_for=(ProviderResponseRejected,),
     )

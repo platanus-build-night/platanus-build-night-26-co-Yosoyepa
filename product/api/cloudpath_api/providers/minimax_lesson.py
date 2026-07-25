@@ -8,7 +8,12 @@ from anthropic import AsyncAnthropic
 
 from cloudpath_api.config import Settings
 from cloudpath_api.models import LearnerProfile, ProviderName, SourceRef
-from cloudpath_api.providers.base import ProviderOutcome, bounded_call, not_configured
+from cloudpath_api.providers.base import (
+    ProviderOutcome,
+    ProviderResponseRejected,
+    bounded_call,
+    not_configured,
+)
 from cloudpath_api.providers.claude_lesson import (
     LessonDraft,
     SUBMIT_LESSON_TOOL,
@@ -72,5 +77,5 @@ async def generate_minimax_lesson(
         warn_s=settings.timeouts.minimax_lesson_warn_s,
         hard_s=settings.timeouts.minimax_lesson_hard_s,
         retry=True,
-        retry_for=(ValueError,),
+        retry_for=(ProviderResponseRejected,),
     )

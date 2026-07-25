@@ -264,6 +264,7 @@ def test_invalid_claude_draft_falls_back_to_minimax() -> None:
 
 def test_partially_invalid_claude_draft_keeps_safe_operation(caplog) -> None:
     sensitive = "SECRETO-del-aprendiz-no-debe-aparecer"
+    discarded_node_id = "security-compliance-artifact"
     partial = AdaptationDraft(
         diagnosis=sensitive,
         rationale="Otra explicación sensible que tampoco debe registrarse.",
@@ -273,11 +274,11 @@ def test_partially_invalid_claude_draft_keeps_safe_operation(caplog) -> None:
                 node_id="security-iam-fundamentals",
                 mastery_delta=-10,
             ),
-            InsertNodeDraft(
-                type="insert_node",
-                # This node is already in the route and cannot be inserted.
-                node_id="security-iam-fundamentals",
-                after_node_id="security-iam-fundamentals",
+            ReinforceNodeDraft(
+                type="reinforce_node",
+                # This canonical node is not part of the declared route.
+                node_id=discarded_node_id,
+                mastery_delta=-7,
             ),
         ],
     )
@@ -308,10 +309,21 @@ def test_partially_invalid_claude_draft_keeps_safe_operation(caplog) -> None:
             "masteryDelta": -10,
         }
     ]
+    assert sensitive not in body["decision"]["diagnosis"]
+    assert partial.rationale not in body["decision"]["rationale"]
+    assert load_demo_attempt().node_id in body["decision"]["diagnosis"]
+    assert "security-iam-fundamentals" in body["decision"]["rationale"]
+    assert discarded_node_id not in body["decision"]["diagnosis"]
+    assert discarded_node_id not in body["decision"]["rationale"]
     assert "provider=claude" in caplog.text
-    assert "category=insert_existing_node" in caplog.text
+    assert "category=reinforce_unknown_node" in caplog.text
+    assert (
+        "category=invalid_operations_discarded accepted=1 rejected=1"
+        in caplog.text
+    )
     assert sensitive not in caplog.text
     assert partial.rationale not in caplog.text
+    assert discarded_node_id not in caplog.text
 
 
 def test_fully_invalid_draft_logs_safe_category_and_tries_minimax(
