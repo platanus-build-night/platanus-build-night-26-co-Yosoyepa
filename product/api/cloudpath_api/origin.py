@@ -10,16 +10,14 @@ before any budget is spent or any provider call is made.
 
 from __future__ import annotations
 
-from typing import Annotated
+from fastapi import HTTPException, Request, status
 
-from fastapi import Depends, HTTPException, Request, status
-
-from cloudpath_api.config import Settings, get_settings
+from cloudpath_api.deps import SettingsDep
 
 
 async def require_allowed_origin(
     request: Request,
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
 ) -> None:
     """Pass when the request carries an allowlisted `Origin`; else 403."""
     origin = request.headers.get("origin")

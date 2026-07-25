@@ -16,8 +16,8 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from cloudpath_api.config import Settings, get_settings
-from cloudpath_api.deps import reset_budget_tracker
+from cloudpath_api.config import Settings
+from cloudpath_api.deps import install_app_state
 from cloudpath_api.middleware import BoundedBodyMiddleware
 from cloudpath_api.routes import health
 
@@ -34,15 +34,8 @@ def build_app(settings: Settings) -> FastAPI:
         body = await request.body()
         return {"size": len(body)}
 
-    app.dependency_overrides[get_settings] = lambda: settings
+    install_app_state(app, settings)
     return app
-
-
-@pytest.fixture(autouse=True)
-def _clean_budget() -> Any:
-    reset_budget_tracker()
-    yield
-    reset_budget_tracker()
 
 
 # --- configuration defaults -------------------------------------------------

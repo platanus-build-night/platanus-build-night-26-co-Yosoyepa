@@ -1,10 +1,19 @@
-"""FastAPI dependencies shared by every route."""
+"""FastAPI dependencies shared by every route.
+
+Settings and both budget trackers are app-scoped: they live on
+`request.app.state`, never in module-level singletons. Two `create_app`
+instances (production app, test app, another slice's app) therefore get fully
+isolated settings and counters; spending in one app cannot be observed from
+another. `install_app_state` attaches them explicitly; the dependencies fall
+back to lazy per-app construction so an app that has not been installed still
+works, just with env-derived settings.
+"""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 
 from cloudpath_api.config import Settings, get_settings
 from cloudpath_api.session import (
@@ -16,31 +25,62 @@ from cloudpath_api.session import (
     SessionBudgetTracker,
 )
 
-_tracker: SessionBudgetTracker | None = None
-_global_voice_budget: GlobalVoiceBudget | None = None
+
+def install_app_state(app: FastAPI, settings: Settings) -> None:
+    """Attach settings and fresh budget trackers to one app instance.
+
+    `create_app` calls this so the settings it was given — not the process-wide
+    env singleton — are what the routes resolve, and so each app gets its own
+    counters.
+    """
+    app.state.settings = settings
+    app.state.session_budget = SessionBudgetTracker(settings.budget)
+    app.state.global_voice_budget = GlobalVoiceBudget(
+        settings.budget.max_voice_tokens_global
+    )
 
 
-def get_budget_tracker() -> SessionBudgetTracker:
-    global _tracker
-    if _tracker is None:
-        _tracker = SessionBudgetTracker(get_settings().budget)
-    return _tracker
+def reset_budget_tracker(app: FastAPI | None = None) -> None:
+    """Test seam kept for the shared conftest.
+
+    With app-scoped state, building a fresh app is the real reset, so the
+    no-argument form is a no-op. When an app is passed, its trackers are
+    rebuilt from that app's own settings.
+    """
+    if app is None:
+        return
+    install_app_state(app, app.state.settings)
 
 
-def get_global_voice_budget() -> GlobalVoiceBudget:
-    global _global_voice_budget
-    if _global_voice_budget is None:
-        _global_voice_budget = GlobalVoiceBudget(
-            get_settings().budget.max_voice_tokens_global
-        )
-    return _global_voice_budget
+async def get_app_settings(request: Request) -> Settings:
+    """The settings of *this* app instance.
+
+    Falls back to env-derived settings (attached per app, still not a shared
+    route dependency) when `install_app_state` was not called.
+    """
+    settings = getattr(request.app.state, "settings", None)
+    if settings is None:
+        settings = get_settings()
+        request.app.state.settings = settings
+    return settings
 
 
-def reset_budget_tracker() -> None:
-    """Test seam: drop all in-memory counters."""
-    global _tracker, _global_voice_budget
-    _tracker = None
-    _global_voice_budget = None
+def get_budget_tracker(request: Request, settings: SettingsDep) -> SessionBudgetTracker:
+    tracker = getattr(request.app.state, "session_budget", None)
+    if tracker is None:
+        tracker = SessionBudgetTracker(settings.budget)
+        request.app.state.session_budget = tracker
+    return tracker
+
+
+def get_global_voice_budget(
+    request: Request, settings: SettingsDep
+) -> GlobalVoiceBudget:
+    budget = getattr(request.app.state, "global_voice_budget", None)
+    if budget is None:
+        budget = GlobalVoiceBudget(settings.budget.max_voice_tokens_global)
+        request.app.state.global_voice_budget = budget
+    return budget
 
 
 async def get_session_id(
@@ -57,7 +97,7 @@ async def get_session_id(
     return session_id[:64]
 
 
-SettingsDep = Annotated[Settings, Depends(get_settings)]
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 BudgetDep = Annotated[SessionBudgetTracker, Depends(get_budget_tracker)]
 GlobalBudgetDep = Annotated[GlobalVoiceBudget, Depends(get_global_voice_budget)]
 SessionIdDep = Annotated[str, Depends(get_session_id)]
