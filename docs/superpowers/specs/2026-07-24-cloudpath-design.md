@@ -65,11 +65,11 @@ reducir la confiabilidad de ese recorrido.
 2. Concede acceso al micrófono y conversa con el mentor.
 3. El mentor captura experiencia, objetivo, tiempo y preferencias.
 4. CloudPath muestra el perfil inferido y construye el mapa.
-5. El usuario abre la microlección `IAM vs KMS`.
-6. Responde incorrectamente con confianza alta.
+5. El usuario abre la microlección `IAM fundamentals`.
+6. Responde `KMS` incorrectamente con confianza alta.
 7. El mapa resalta una posible falsa certeza en menos de 300 ms.
 8. Claude clasifica la confusión usando el historial reciente.
-9. El mapa inserta un contraste visual y una práctica antes del reintento.
+9. El mapa inserta la microlección correctiva `IAM vs KMS` antes del reintento.
 10. La interfaz explica el cambio y muestra una referencia oficial de AWS.
 
 ## 5. Arquitectura
@@ -340,10 +340,10 @@ sobre `pnpm check`.
 | 0:00–0:12 | Explicar el problema |
 | 0:12–0:35 | Entrevista de voz y preferencias |
 | 0:35–0:52 | Generar el mapa personalizado |
-| 0:52–1:10 | Abrir microlección y fuente AWS |
+| 0:52–1:10 | Abrir `IAM fundamentals` y su evaluación |
 | 1:10–1:30 | Fallar con confianza alta |
-| 1:30–1:50 | Recalibrar hacia `IAM vs KMS` |
-| 1:50–2:00 | Explicar el cambio y cerrar |
+| 1:30–1:50 | Insertar la corrección `IAM vs KMS` |
+| 1:50–2:00 | Explicar el cambio, mostrar la fuente AWS y cerrar |
 
 Antes de presentar se precalientan backend y caché. Si Gemini no responde a los
 cinco segundos se usa texto aunque su límite duro sea diez segundos.
