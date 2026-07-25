@@ -12,7 +12,7 @@ exposes only `/api`; the allowed origin is configuration
 
 | Route | Purpose | Degraded path |
 | --- | --- | --- |
-| `POST /api/voice/token` | Short-lived, restricted Gemini Live token | Text interview |
+| `POST /api/voice/token` | Single-use, short-lived Gemini Live `v1beta` token restricted to the current model and audio configuration | Text interview |
 | `POST /api/profile` | Transcript and answers to a validated `LearnerProfile` plus a starting route | Deterministic profile from the answers |
 | `POST /api/lesson` | Micro-lesson with official AWS `SourceRef[]` | Curated local catalog |
 | `POST /api/adapt` | Pedagogical `AdaptationDecision` limited to five operations | Deterministic matrix only |
@@ -39,5 +39,11 @@ when the checked-in schemas drift.
 No accounts, no payments, no audio storage. Secrets exist only in backend
 environment variables and are never logged or returned. Transcripts, prompts,
 and response bodies are never logged — telemetry records provider, duration,
-outcome, and whether a fallback was used. A session allows at most six
-interview questions, three Claude calls, and two AWS Knowledge MCP queries.
+outcome, and whether a fallback was used.
+
+The token route requires an allowlisted `Origin`, returns `Cache-Control:
+no-store`, allows one mint per browser session, and has an atomic process-wide
+cap. Those are demo-scale defenses, not authentication or a durable monetary
+limit: deploy with one worker and a provider-side spend cap. The configured
+session budget also reserves at most six interview questions, three Claude
+calls, and two AWS Knowledge MCP queries for the later enrichment slice.
