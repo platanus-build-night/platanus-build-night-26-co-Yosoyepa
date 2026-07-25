@@ -43,6 +43,13 @@ class ProviderTimeouts(BaseModel):
     gemini_hard_s: float = 10.0
     claude_warn_s: float = 8.0
     claude_hard_s: float = 16.0
+    # Personalized lessons need more generation time than route selection or
+    # recalibration. The frontend keeps rendering a progress warning while
+    # these bounded calls complete.
+    claude_lesson_warn_s: float = 5.0
+    claude_lesson_hard_s: float = 25.0
+    minimax_lesson_warn_s: float = 4.0
+    minimax_lesson_hard_s: float = 8.0
     aws_mcp_warn_s: float = 4.0
     aws_mcp_hard_s: float = 8.0
 

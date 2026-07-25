@@ -69,7 +69,7 @@ async def generate_minimax_lesson(
     return await bounded_call(
         operation,
         provider=ProviderName.MINIMAX.value,
-        warn_s=settings.timeouts.claude_warn_s,
-        hard_s=min(settings.timeouts.claude_hard_s, 5.0),
+        warn_s=settings.timeouts.minimax_lesson_warn_s,
+        hard_s=settings.timeouts.minimax_lesson_hard_s,
         retry=False,
     )

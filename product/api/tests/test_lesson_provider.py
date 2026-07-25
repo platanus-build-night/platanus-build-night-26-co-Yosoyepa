@@ -11,6 +11,7 @@ import pytest
 from cloudpath_api.config import ProviderTimeouts, Settings
 from cloudpath_api.models import AssessmentQuestion, ProviderState
 from cloudpath_api.providers import claude_lesson, minimax_lesson
+from cloudpath_api.providers.base import ProviderOutcome
 from cloudpath_api.providers.claude_lesson import LessonDraft
 from cloudpath_api.store import (
     load_blueprint,
@@ -180,7 +181,10 @@ async def test_claude_timeout_is_not_retried() -> None:
         _env_file=None,
         demo_mode=False,
         anthropic_api_key="test-only-not-a-real-key",
-        timeouts=ProviderTimeouts(claude_warn_s=0.01, claude_hard_s=0.02),
+        timeouts=ProviderTimeouts(
+            claude_lesson_warn_s=0.01,
+            claude_lesson_hard_s=0.02,
+        ),
     )
     outcome = await claude_lesson.generate_claude_lesson(
         settings,
@@ -232,3 +236,46 @@ async def test_minimax_owned_client_uses_base_url_and_closes(
         }
     ]
     assert closed is True
+
+
+async def test_personalized_lesson_deadlines_fit_frontend_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: list[dict[str, Any]] = []
+
+    async def capture(operation, **kwargs):
+        captured.append(kwargs)
+        return ProviderOutcome(
+            value=await operation(),
+            state=ProviderState.READY,
+            duration_s=0.01,
+            attempts=1,
+        )
+
+    monkeypatch.setattr(claude_lesson, "bounded_call", capture)
+    monkeypatch.setattr(minimax_lesson, "bounded_call", capture)
+    node, refs, profile = _inputs()
+    client = SimpleNamespace(messages=FakeMessages())
+
+    await claude_lesson.generate_claude_lesson(
+        Settings(
+            _env_file=None,
+            demo_mode=False,
+            anthropic_api_key="test-only-not-a-real-key",
+        ),
+        node,
+        refs,
+        profile,
+        client=client,
+    )
+    await minimax_lesson.generate_minimax_lesson(
+        _minimax_settings(),
+        node,
+        refs,
+        profile,
+        client=client,
+    )
+
+    assert [
+        (call["warn_s"], call["hard_s"]) for call in captured
+    ] == [(5.0, 25.0), (4.0, 8.0)]

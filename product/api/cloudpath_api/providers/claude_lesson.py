@@ -157,7 +157,7 @@ async def generate_claude_lesson(
     return await bounded_call(
         operation,
         provider=ProviderName.CLAUDE.value,
-        warn_s=settings.timeouts.claude_warn_s,
-        hard_s=min(settings.timeouts.claude_hard_s, 12.0),
+        warn_s=settings.timeouts.claude_lesson_warn_s,
+        hard_s=settings.timeouts.claude_lesson_hard_s,
         retry=False,
     )
