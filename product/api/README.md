@@ -18,6 +18,14 @@ exposes only `/api`; the allowed origin is configuration
 | `POST /api/adapt` | Pedagogical `AdaptationDecision` limited to five operations | Deterministic matrix only |
 | `GET /api/health` | Availability and per-provider state | Always answers |
 
+The provisioning adapter uses `bidiGenerateContentSetup`, which the real Free
+Tier `v1beta/auth_tokens` service currently accepts for a fully constrained
+token. Google's newer `liveConnectConstraints` guide shape returned
+`INVALID_ARGUMENT` during the 2026-07-24 smoke and is not attempted on every
+mint. This MVP uses one uninterrupted voice connection and falls back to the
+written interview if it drops; resumable sessions remain a later partial
+`fieldMask` WebSocket spike.
+
 ## Commands
 
 ```bash

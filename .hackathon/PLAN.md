@@ -30,15 +30,19 @@ enriquecimientos cloud, `pnpm smoke`, despliegue y ensayo.
   vivo dentro del navegador, incluida la recuperación si Gemini Live falla o
   agota cuota.
 - Resultado backend: emisión migrada a `POST /v1beta/auth_tokens`,
-  `liveConnectConstraints`, `gemini-3.1-flash-live-preview`,
-  `sessionResumption`, modalidad `AUDIO` y transcripciones bloqueadas desde el
-  servidor. El mint no idempotente se ejecuta una sola vez.
+  `bidiGenerateContentSetup`, `gemini-3.1-flash-live-preview`, modalidad
+  `AUDIO` y transcripciones bloqueadas desde el servidor. El mint no
+  idempotente se ejecuta una sola vez.
 - El diseño mantiene la configuración bloqueada desde el backend, ahora
-  mediante `liveConnectConstraints`: modelo, modalidad de audio, instrucciones
-  y transcripción no quedan a elección del navegador.
+  mediante `bidiGenerateContentSetup`: modelo, modalidad de audio, instrucciones
+  y transcripción no quedan a elección del navegador. La guía más nueva de
+  `liveConnectConstraints` queda seguida para una migración posterior, porque
+  el servicio real todavía rechazó ese campo con `INVALID_ARGUMENT`.
 - Límites implementados: token de vida corta, ventana corta para abrir una
   sesión, `uses=1`, una emisión por sesión y cuota global atómica en memoria.
-  La reconexión usa el handle de `sessionResumption`, no una segunda sesión.
+  El MVP usa una conexión ininterrumpida y pasa a entrevista escrita si cae.
+  Una futura reconexión real usará `fieldMask` parcial y solo se incorporará
+  después de probar desconexión y reanudación sobre WebSocket.
 - Pendiente para cerrar el spike: probar audio bidireccional, transcript,
   permisos de micrófono, recuperación y fallback escrito en un navegador real.
 - Kill criterion: 45 minutos para una conversación audible estable y un
