@@ -1,5 +1,9 @@
 # Demo runbook
 
+Estado al 2026-07-24: **no ensayable todavía.** `pnpm dev` arranca la API pero no
+expone ningún endpoint, y `pnpm smoke` no existe. Los datos semilla del recorrido
+sí están listos y validados. El guion de abajo es el objetivo, no algo probado.
+
 ## One-sentence value
 
 CloudPath convierte una conversación en una ruta de certificación que cambia
@@ -29,7 +33,12 @@ Modo demo determinista con perfil, transcript, catálogo AWS y mapa precargados.
 La entrevista cambia a texto después de cinco segundos sin voz. El recorrido
 `IAM vs KMS` no necesita dependencias externas.
 
-- Seed data: `IAM vs KMS`, perfil visual y confianza alta incorrecta.
+- Seed data: listos y validados al arrancar en `product/contracts/fixtures`
+  (perfil, transcript de seis preguntas, ruta de 8 nodos sin `IAM vs KMS`,
+  lección de intervención con fuente oficial, e intento incorrecto con confianza
+  alta) más el catálogo AWS de respaldo en `product/contracts/catalog`.
+- Modo determinista: `CLOUDPATH_DEMO_MODE=true` impide toda llamada saliente.
 - Local URL: `http://localhost:8000` para el recorrido local.
 - Screenshot or recording: se produce al congelar la demo.
-- Last known-good commit: se registra al congelar la demo.
+- Last known-good commit: se registra al congelar la demo. Nada está commiteado
+  todavía; `product/` sigue sin rastrear en git.

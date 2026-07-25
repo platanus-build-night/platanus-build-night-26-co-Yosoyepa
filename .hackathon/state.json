@@ -1,21 +1,129 @@
 {
   "version": 1,
-  "phase": "shape",
+  "phase": "verify",
   "archetype": "web",
   "workflow": "lean",
   "selectedMcps": [
     "aws-knowledge",
     "playwright"
   ],
-  "selectedSkills": [],
-  "selectedAgents": [],
-  "verificationReceipts": [],
+  "selectedSkills": [
+    "writing-plans",
+    "frontend-design",
+    "vercel-react-best-practices",
+    "webapp-testing"
+  ],
+  "selectedAgents": [
+    "slice_builder",
+    "quality_verifier"
+  ],
+  "verificationReceipts": [
+    {
+      "id": "2026-07-24T23-15-38-283Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-24T23:15:38.283Z",
+      "capabilityPlanGeneratedAt": "2026-07-24T22:41:31.158Z",
+      "workspaceFingerprint": "90caa5ca83ac219fd7c17f6f98e4cca7c0fbdf0aa8efb64f0f886e5462658974"
+    },
+    {
+      "id": "2026-07-24T23-45-47-440Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-24T23:45:47.440Z",
+      "capabilityPlanGeneratedAt": "2026-07-24T23:45:00.174Z",
+      "workspaceFingerprint": "751b762e3b91bb7b600b6f25c9cf7f465aa2109e40058983953c1a189d883436"
+    },
+    {
+      "id": "2026-07-24T23-59-17-627Z",
+      "command": [
+        "pnpm",
+        "api:test"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-24T23:59:17.627Z",
+      "capabilityPlanGeneratedAt": "2026-07-24T23:45:00.174Z",
+      "workspaceFingerprint": "fd2db46b7bd6992f46248f46ca59c8e05317f109c0d7b1909a5c6fdb39845e63"
+    },
+    {
+      "id": "2026-07-24T23-59-22-909Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-24T23:59:22.909Z",
+      "capabilityPlanGeneratedAt": "2026-07-24T23:45:00.174Z",
+      "workspaceFingerprint": "fd2db46b7bd6992f46248f46ca59c8e05317f109c0d7b1909a5c6fdb39845e63"
+    },
+    {
+      "id": "2026-07-24T23-59-35-025Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-24T23:59:35.025Z",
+      "capabilityPlanGeneratedAt": "2026-07-24T23:45:00.174Z",
+      "workspaceFingerprint": "fd2db46b7bd6992f46248f46ca59c8e05317f109c0d7b1909a5c6fdb39845e63"
+    },
+    {
+      "id": "2026-07-25T00-24-51-358Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:24:51.359Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d9476a71816dec60d8b8af079dec84b00b1a01717e4f40f881eb7be32ff95e32"
+    },
+    {
+      "id": "2026-07-25T00-24-58-835Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:24:58.835Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d9476a71816dec60d8b8af079dec84b00b1a01717e4f40f881eb7be32ff95e32"
+    },
+    {
+      "id": "2026-07-25T00-25-01-631Z",
+      "command": [
+        "pnpm",
+        "api:test"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:25:01.632Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d9476a71816dec60d8b8af079dec84b00b1a01717e4f40f881eb7be32ff95e32"
+    },
+    {
+      "id": "2026-07-25T00-25-44-529Z",
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T00:25:44.529Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7ec85fde48e66612fe4ae69817a794fe732963fec06b80a9b57add63b6c0c39a"
+    }
+  ],
   "createdAt": "2026-07-24T21:40:16.579Z",
-  "updatedAt": "2026-07-24T23:03:23.148Z",
+  "updatedAt": "2026-07-25T00:25:44.531Z",
   "capabilityDecision": {
     "status": "decided",
     "selectedArchitecture": "frontend-first-contracts",
-    "decidedAt": "2026-07-24T23:03:23.143Z"
+    "decidedAt": "2026-07-25T00:15:44.443Z"
   },
   "intakeAnswers": {
     "problem": "Aspirantes a AWS Cloud Practitioner no saben por dónde empezar ni cómo adaptar el estudio a su tiempo, formato preferido y brechas reales; CloudPath los entrevista por voz y genera una ruta visual que se recalibra con su desempeño.",
@@ -49,6 +157,16 @@
           "check"
         ],
         "source": "package.json#check",
+        "approvalRequired": true
+      },
+      {
+        "stage": "test",
+        "command": [
+          "python",
+          "-m",
+          "pytest"
+        ],
+        "source": "Python manifest",
         "approvalRequired": true
       },
       {

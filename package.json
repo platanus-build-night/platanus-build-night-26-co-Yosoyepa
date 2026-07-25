@@ -20,6 +20,10 @@
     "check:skills": "node scripts/sync-skills.mjs --check",
     "check:setup": "node scripts/validate-setup.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "pnpm check:skills && pnpm check:setup && pnpm test"
+    "check": "pnpm check:skills && pnpm check:setup && pnpm test",
+    "dev": "uv run --directory product/api uvicorn cloudpath_api.main:app --reload --port 8000",
+    "api:install": "uv sync --directory product/api --extra dev",
+    "api:test": "uv run --directory product/api pytest",
+    "contracts:check": "uv run --directory product/api cloudpath-contracts --check"
   }
 }

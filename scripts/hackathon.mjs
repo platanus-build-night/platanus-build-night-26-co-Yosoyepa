@@ -397,7 +397,11 @@ async function setPhase(name) {
 
 async function verify() {
   const separator = args.indexOf("--");
-  const verification = separator >= 0 ? args.slice(separator + 1) : args.slice(1);
+  let verification = separator >= 0 ? args.slice(separator + 1) : args.slice(1);
+  // The `verify` package script already ends in `--`, so pnpm appends a second
+  // separator for the documented `pnpm verify -- <command>` form. Drop any
+  // leading separators before reading the executable.
+  while (verification[0] === "--") verification = verification.slice(1);
   if (!verification.length) {
     throw new Error("Usage: pnpm verify -- <command> [args]");
   }

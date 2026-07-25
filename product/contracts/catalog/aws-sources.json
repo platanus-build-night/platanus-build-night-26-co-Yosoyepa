@@ -1,0 +1,293 @@
+{
+  "sources": {
+    "cloud-value-proposition": [
+      {
+        "title": "¿Qué es la computación en la nube?",
+        "url": "https://aws.amazon.com/what-is-cloud-computing/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Overview of Amazon Web Services (AWS Whitepaper)",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "cloud-deployment-models": [
+      {
+        "title": "Tipos de computación en la nube",
+        "url": "https://aws.amazon.com/types-of-cloud-computing/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "cloud-economics-capex-opex": [
+      {
+        "title": "How AWS Pricing Works: pague solo por lo que usa",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/how-aws-pricing-works/welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "well-architected-pillars": [
+      {
+        "title": "AWS Well-Architected Framework",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "global-infrastructure-regions-az": [
+      {
+        "title": "Infraestructura global de AWS",
+        "url": "https://aws.amazon.com/about-aws/global-infrastructure/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Regions and Availability Zones",
+        "url": "https://aws.amazon.com/about-aws/global-infrastructure/regions_az/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-shared-responsibility": [
+      {
+        "title": "Modelo de responsabilidad compartida",
+        "url": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-iam-fundamentals": [
+      {
+        "title": "What is IAM? (AWS IAM User Guide)",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Policies and permissions in AWS Identity and Access Management",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "IAM roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-iam-vs-kms": [
+      {
+        "title": "What is IAM? Control de acceso a los recursos de AWS",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is AWS Key Management Service?",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/overview.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Key policies in AWS KMS",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Protecting data with server-side encryption in Amazon S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-data-encryption-kms": [
+      {
+        "title": "AWS KMS concepts",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "AWS Key Management Service",
+        "url": "https://aws.amazon.com/kms/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-detective-controls": [
+      {
+        "title": "What is AWS CloudTrail?",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is Amazon GuardDuty?",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-compliance-artifact": [
+      {
+        "title": "What is AWS Artifact?",
+        "url": "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "security-network-protection": [
+      {
+        "title": "Control traffic to your AWS resources using security groups",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "What is AWS WAF?",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "tech-ways-to-interact": [
+      {
+        "title": "AWS Command Line Interface User Guide",
+        "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "compute-ec2-basics": [
+      {
+        "title": "What is Amazon EC2?",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Amazon EC2 Instance Types",
+        "url": "https://aws.amazon.com/ec2/instance-types/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "compute-serverless-lambda": [
+      {
+        "title": "What is AWS Lambda?",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "storage-s3-basics": [
+      {
+        "title": "What is Amazon S3?",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Understanding and managing Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "network-vpc-basics": [
+      {
+        "title": "What is Amazon VPC?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "database-rds-dynamodb": [
+      {
+        "title": "What is Amazon RDS?",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "billing-pricing-models": [
+      {
+        "title": "Precios de AWS",
+        "url": "https://aws.amazon.com/pricing/",
+        "provider": "AWS",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      },
+      {
+        "title": "Instance purchasing options for Amazon EC2",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "billing-cost-management-tools": [
+      {
+        "title": "What is AWS Billing and Cost Management?",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/what-is-costmanagement.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "billing-organizations-consolidated": [
+      {
+        "title": "What is AWS Organizations?",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ],
+    "support-plans-and-resources": [
+      {
+        "title": "Compare AWS Support plans",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/aws-support-plans.html",
+        "provider": "AWS Documentation",
+        "retrievedAt": "2026-07-24T09:00:00Z",
+        "cached": true
+      }
+    ]
+  }
+}

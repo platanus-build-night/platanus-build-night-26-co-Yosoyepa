@@ -133,6 +133,20 @@ test("ship gate requires a fresh receipt for the discovered canonical command", 
   assert.equal(run(root, "phase", "demo").status, 0);
 });
 
+test("verify accepts the duplicated separator pnpm produces", async () => {
+  const root = await mkdtemp(join(tmpdir(), "hackathon-separator-"));
+  assert.equal(run(root, "init").status, 0);
+  // `pnpm verify -- <command>` reaches the script as `verify -- -- <command>`
+  // because the package script already ends in a separator.
+  const duplicated = run(root, "verify", "--", "--", process.execPath, "-e", "process.exit(0)");
+  assert.equal(duplicated.status, 0, duplicated.stderr);
+  assert.match(duplicated.stdout, /Verification receipt:/);
+
+  const missing = run(root, "verify", "--", "--");
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /Usage: pnpm verify -- <command>/);
+});
+
 test("ship gate rejects a missing demo fallback even after verification", async () => {
   const root = await mkdtemp(join(tmpdir(), "hackathon-fallback-"));
   await writeFile(

@@ -1,14 +1,19 @@
 {
   "selectedArchitecture": "frontend-first-contracts",
-  "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. React conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud.",
+  "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. El frontend conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud. El frontend vive en un repositorio separado y se despliega en Vercel, así que los esquemas versionados en product/contracts son la frontera de integración y no un detalle interno.",
   "evidence": [
     "El usuario aprobó una adaptación de dos velocidades: reacción local menor a 300 ms y diagnóstico cloud asíncrono.",
     "La demo debe conservar entrevista, mapa, evaluación y recalibración mediante fallbacks deterministas.",
     "El MVP no requiere cuentas, sincronización entre dispositivos ni persistencia de servidor.",
-    "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa."
+    "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa.",
+    "El usuario decidió el 2026-07-24 desplegar el frontend en Vercel desde un repositorio aparte, por lo que los contratos se exportan como JSON Schema desde los modelos pydantic y una prueba falla si divergen.",
+    "El blueprint curado, el catálogo AWS y los fixtures del recorrido IAM vs KMS ya están en el repositorio y pasan validación, de modo que el recorrido juzgado no depende de ningún proveedor."
   ],
   "dissent": [
     "Los tokens efímeros de Gemini Live requieren un spike temprano porque el mecanismo documentado usa una API experimental.",
-    "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP."
+    "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP.",
+    "La separación en dos repositorios reintroduce CORS y un segundo health check que la topología de servicio único evitaba. El endpoint de emisión debe validar el origen permitido y aplicar cuotas globales; el esquema AuthToken de Gemini no vincula el token emitido a un origen web.",
+    "La frontera de contratos solo se sostiene si el repositorio del frontend consume los esquemas generados; si los copia a mano, la deriva vuelve a ser posible sin que ninguna prueba la detecte.",
+    "La petición AuthToken existente fue contrastada con un discovery legado v1alpha, pero la guía oficial vigente usa liveConnectConstraints y Live API v1beta. Además, la experiencia de audio bidireccional no fue probada en un navegador y el modelo configurado durante la preparación quedó retirado."
   ]
 }

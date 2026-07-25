@@ -12,6 +12,13 @@ node_modules/
 .hackathon/local/
 .hackathon/receipts/
 
+# Python backend build artifacts. `uv.lock` stays tracked for reproducibility.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
 # Tool caches and logs.
 .pnpm-store/
 .specify/

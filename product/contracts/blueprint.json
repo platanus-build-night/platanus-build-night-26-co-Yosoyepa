@@ -1,0 +1,230 @@
+{
+  "certification": "aws-certified-cloud-practitioner",
+  "nodes": [
+    {
+      "id": "cloud-value-proposition",
+      "domain": "cloud_concepts",
+      "title": "Qué es la nube y cuál es su propuesta de valor",
+      "formats": ["video", "text", "oral_explanation"],
+      "durationMinutes": 10,
+      "prerequisites": [],
+      "priority": 5
+    },
+    {
+      "id": "cloud-deployment-models",
+      "domain": "cloud_concepts",
+      "title": "Modelos de despliegue: nube, híbrido y on-premises",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 12,
+      "prerequisites": ["cloud-value-proposition"],
+      "priority": 10
+    },
+    {
+      "id": "cloud-economics-capex-opex",
+      "domain": "cloud_concepts",
+      "title": "Economía de la nube: CapEx frente a OpEx",
+      "formats": ["video", "text"],
+      "durationMinutes": 12,
+      "prerequisites": ["cloud-value-proposition"],
+      "priority": 15
+    },
+    {
+      "id": "well-architected-pillars",
+      "domain": "cloud_concepts",
+      "title": "Pilares del AWS Well-Architected Framework",
+      "formats": ["video", "text", "oral_explanation"],
+      "durationMinutes": 18,
+      "prerequisites": ["cloud-deployment-models"],
+      "priority": 20
+    },
+    {
+      "id": "global-infrastructure-regions-az",
+      "domain": "cloud_technology_and_services",
+      "title": "Infraestructura global: regiones, zonas de disponibilidad y edge",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 14,
+      "prerequisites": ["cloud-deployment-models"],
+      "priority": 25
+    },
+    {
+      "id": "tech-ways-to-interact",
+      "domain": "cloud_technology_and_services",
+      "title": "Formas de interactuar con AWS: consola, CLI, SDK e IaC",
+      "formats": ["video", "practice", "text"],
+      "durationMinutes": 12,
+      "prerequisites": ["global-infrastructure-regions-az"],
+      "priority": 28
+    },
+    {
+      "id": "security-shared-responsibility",
+      "domain": "security_and_compliance",
+      "title": "Modelo de responsabilidad compartida de AWS",
+      "formats": ["video", "text", "oral_explanation"],
+      "durationMinutes": 15,
+      "prerequisites": ["cloud-deployment-models"],
+      "priority": 30
+    },
+    {
+      "id": "security-iam-fundamentals",
+      "domain": "security_and_compliance",
+      "title": "Fundamentos de IAM: usuarios, grupos, roles y políticas",
+      "formats": ["practice", "video", "text"],
+      "durationMinutes": 20,
+      "prerequisites": ["security-shared-responsibility"],
+      "priority": 34
+    },
+    {
+      "id": "security-iam-vs-kms",
+      "domain": "security_and_compliance",
+      "title": "IAM frente a KMS: control de acceso y cifrado no son lo mismo",
+      "formats": ["video", "practice", "text", "oral_explanation"],
+      "durationMinutes": 12,
+      "prerequisites": ["security-iam-fundamentals"],
+      "priority": 36
+    },
+    {
+      "id": "security-data-encryption-kms",
+      "domain": "security_and_compliance",
+      "title": "Cifrado en reposo y en tránsito con AWS KMS",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 18,
+      "prerequisites": ["security-iam-vs-kms"],
+      "priority": 40
+    },
+    {
+      "id": "compute-ec2-basics",
+      "domain": "cloud_technology_and_services",
+      "title": "Cómputo con Amazon EC2: instancias, AMI y ciclo de vida",
+      "formats": ["video", "practice", "text"],
+      "durationMinutes": 20,
+      "prerequisites": ["tech-ways-to-interact"],
+      "priority": 42
+    },
+    {
+      "id": "storage-s3-basics",
+      "domain": "cloud_technology_and_services",
+      "title": "Almacenamiento de objetos con Amazon S3 y sus clases",
+      "formats": ["practice", "video", "text"],
+      "durationMinutes": 18,
+      "prerequisites": ["tech-ways-to-interact"],
+      "priority": 45
+    },
+    {
+      "id": "network-vpc-basics",
+      "domain": "cloud_technology_and_services",
+      "title": "Redes en AWS: VPC, subredes, Route 53 y CloudFront",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 22,
+      "prerequisites": ["global-infrastructure-regions-az"],
+      "priority": 48
+    },
+    {
+      "id": "security-network-protection",
+      "domain": "security_and_compliance",
+      "title": "Protección de red: grupos de seguridad, NACL, WAF y Shield",
+      "formats": ["video", "practice", "text"],
+      "durationMinutes": 18,
+      "prerequisites": ["network-vpc-basics", "security-iam-fundamentals"],
+      "priority": 52
+    },
+    {
+      "id": "compute-serverless-lambda",
+      "domain": "cloud_technology_and_services",
+      "title": "Cómputo sin servidor con AWS Lambda y AWS Fargate",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 16,
+      "prerequisites": ["compute-ec2-basics"],
+      "priority": 55
+    },
+    {
+      "id": "storage-ebs-efs",
+      "domain": "cloud_technology_and_services",
+      "title": "Almacenamiento de bloques y archivos: EBS, EFS y snapshots",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 15,
+      "prerequisites": ["storage-s3-basics", "compute-ec2-basics"],
+      "priority": 58
+    },
+    {
+      "id": "tech-elasticity-scaling",
+      "domain": "cloud_technology_and_services",
+      "title": "Elasticidad con Auto Scaling y Elastic Load Balancing",
+      "formats": ["video", "practice", "text"],
+      "durationMinutes": 18,
+      "prerequisites": ["compute-ec2-basics"],
+      "priority": 60
+    },
+    {
+      "id": "database-rds-dynamodb",
+      "domain": "cloud_technology_and_services",
+      "title": "Bases de datos administradas: Amazon RDS y Amazon DynamoDB",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 20,
+      "prerequisites": ["network-vpc-basics"],
+      "priority": 63
+    },
+    {
+      "id": "security-detective-controls",
+      "domain": "security_and_compliance",
+      "title": "Controles de detección: CloudTrail, GuardDuty e Inspector",
+      "formats": ["video", "text", "practice"],
+      "durationMinutes": 16,
+      "prerequisites": ["security-shared-responsibility"],
+      "priority": 66
+    },
+    {
+      "id": "security-compliance-artifact",
+      "domain": "security_and_compliance",
+      "title": "Cumplimiento y auditoría con AWS Artifact y AWS Config",
+      "formats": ["text", "video"],
+      "durationMinutes": 14,
+      "prerequisites": ["security-shared-responsibility"],
+      "priority": 69
+    },
+    {
+      "id": "tech-monitoring-cloudwatch",
+      "domain": "cloud_technology_and_services",
+      "title": "Observabilidad con Amazon CloudWatch y AWS Health",
+      "formats": ["video", "practice", "text"],
+      "durationMinutes": 15,
+      "prerequisites": ["compute-ec2-basics"],
+      "priority": 72
+    },
+    {
+      "id": "billing-pricing-models",
+      "domain": "billing_pricing_and_support",
+      "title": "Modelos de precios de AWS y opciones de compra de EC2",
+      "formats": ["practice", "video", "text"],
+      "durationMinutes": 18,
+      "prerequisites": ["cloud-economics-capex-opex", "compute-ec2-basics"],
+      "priority": 76
+    },
+    {
+      "id": "billing-cost-management-tools",
+      "domain": "billing_pricing_and_support",
+      "title": "Costos: AWS Budgets, Cost Explorer y Pricing Calculator",
+      "formats": ["practice", "video", "text"],
+      "durationMinutes": 16,
+      "prerequisites": ["billing-pricing-models"],
+      "priority": 80
+    },
+    {
+      "id": "billing-organizations-consolidated",
+      "domain": "billing_pricing_and_support",
+      "title": "AWS Organizations y facturación consolidada",
+      "formats": ["video", "text"],
+      "durationMinutes": 14,
+      "prerequisites": ["billing-pricing-models"],
+      "priority": 84
+    },
+    {
+      "id": "support-plans-and-resources",
+      "domain": "billing_pricing_and_support",
+      "title": "Planes de soporte de AWS y recursos de aprendizaje",
+      "formats": ["text", "video", "oral_explanation"],
+      "durationMinutes": 12,
+      "prerequisites": ["billing-cost-management-tools"],
+      "priority": 88
+    }
+  ]
+}

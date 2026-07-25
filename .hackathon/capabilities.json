@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-07-24T22:41:31.158Z",
+  "generatedAt": "2026-07-25T00:13:48.804Z",
   "challenge": {
     "archetype": "web",
     "signals": [
@@ -13,7 +13,8 @@
   },
   "inventory": {
     "manifests": [
-      "package.json"
+      "package.json",
+      "product/api/pyproject.toml"
     ],
     "packages": [
       {
@@ -31,25 +32,31 @@
           "check:skills",
           "check:setup",
           "test",
-          "check"
+          "check",
+          "dev",
+          "api:install",
+          "api:test",
+          "contracts:check"
         ],
         "dependencies": []
       }
     ],
-    "skillCandidates": 6,
+    "skillCandidates": 18,
     "skills": [
       {
         "name": "brainstorming",
         "description": "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation.",
         "scope": "project",
         "hosts": [
+          "claude",
           "codex"
         ],
         "sources": [
-          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md"
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/brainstorming/SKILL.md"
         ],
         "metadataConflict": false,
-        "portable": false
+        "portable": true
       },
       {
         "name": "find-skills",
@@ -63,6 +70,21 @@
         ],
         "metadataConflict": false,
         "portable": false
+      },
+      {
+        "name": "frontend-design",
+        "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/frontend-design/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/frontend-design/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
       },
       {
         "name": "hackathon-demo",
@@ -120,6 +142,171 @@
         "sources": [
           "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/hackathon-verify/SKILL.md",
           "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/hackathon-verify/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-animation",
+        "description": "All animation knowledge for HyperFrames — atomic motion rules, multi-phase scene blueprints, scene transitions, broader motion-design techniques, AND the seven runtime adapters (GSAP default, plus Lottie, Three.js, Anime.js, CSS keyframes, Web Animations API, TypeGPU). Use for any motion or animation task: pick 2-4 rules and compose, or load a blueprint, or look up runtime-specific API (e.g. GSAP eases / Lottie player / Three.js mixer). Also covers auditing an existing composition's choreography (animation map) and 24 named text-animation effects. HyperFrames-native: single paused timeline, seek-safe, deterministic.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-animation/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-animation/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-cli",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-cli/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-cli/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-core",
+        "description": "The HyperFrames composition contract — build one renderable project. Use for composition structure, the `data-*` timing attributes, `class=\"clip\"`, tracks, sub-compositions, variables, framework-owned media playback, deterministic-render rules, and validation. Also covers Tailwind projects and the STORYBOARD.md / SCRIPT.md plan formats. Read before writing composition HTML.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-core/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-core/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-creative",
+        "description": "Non-animation creative direction for HyperFrames videos. Use for design spec (frame.md / design.md) handling, palettes, typography, narration, beat planning, audio-reactive visuals, composition patterns, and brand / style decisions. For atomic motion patterns and scene blueprints, use `hyperframes-animation`.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-creative/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-creative/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-keyframes",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-keyframes/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-keyframes/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "hyperframes-registry",
+        "description": "Install, discover, and wire registry blocks and components into HyperFrames compositions. Use when running hyperframes add or hyperframes catalog, installing one item or every block matching a tag, wiring an installed item into index.html, or working with hyperframes.json. Covers discovery, install locations, block sub-composition wiring, component snippet merging, and authoring a new block or component to contribute upstream (idea → scaffold → validate → PR).",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-registry/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-registry/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "media-use",
+        "description": "Agent Media OS, the single skill for every media need in a HyperFrames project. Resolve BGM, SFX, image, icon, brand logo, voice, color grade, or LUT into a frozen local file or paste-ready block + ledger record (one verb, `resolve`); generate via TTS / music / image models when the catalog misses; produce voiceover, transcription, captions, and background removal through one shared audio engine; operate on media (cut / reframe / transform); and reuse assets across projects. Keeps search noise on disk, hands the agent one path or block. Use for any audio, image, icon, logo, voiceover, caption, color-grading, or media-asset need.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/media-use/SKILL.md",
+          "/home/jandradeu/.claude/skills/media-use/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "vercel-react-best-practices",
+        "description": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/vercel-react-best-practices/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/vercel-react-best-practices/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "webapp-testing",
+        "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/webapp-testing/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/webapp-testing/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true
+      },
+      {
+        "name": "writing-plans",
+        "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/writing-plans/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/writing-plans/SKILL.md"
         ],
         "metadataConflict": false,
         "portable": true
@@ -320,13 +507,104 @@
       "hackathon-orchestrate",
       "hackathon-verify"
     ],
-    "skills": [],
+    "skills": [
+      {
+        "name": "webapp-testing",
+        "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/webapp-testing/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/webapp-testing/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 10,
+        "reason": "fit=3, evidence=2, portability=2, risk=0, cost=0"
+      },
+      {
+        "name": "hyperframes-animation",
+        "description": "All animation knowledge for HyperFrames — atomic motion rules, multi-phase scene blueprints, scene transitions, broader motion-design techniques, AND the seven runtime adapters (GSAP default, plus Lottie, Three.js, Anime.js, CSS keyframes, Web Animations API, TypeGPU). Use for any motion or animation task: pick 2-4 rules and compose, or load a blueprint, or look up runtime-specific API (e.g. GSAP eases / Lottie player / Three.js mixer). Also covers auditing an existing composition's choreography (animation map) and 24 named text-animation effects. HyperFrames-native: single paused timeline, seek-safe, deterministic.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-animation/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-animation/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 7,
+        "reason": "fit=3, evidence=0, portability=2, risk=0, cost=1"
+      },
+      {
+        "name": "media-use",
+        "description": "Agent Media OS, the single skill for every media need in a HyperFrames project. Resolve BGM, SFX, image, icon, brand logo, voice, color grade, or LUT into a frozen local file or paste-ready block + ledger record (one verb, `resolve`); generate via TTS / music / image models when the catalog misses; produce voiceover, transcription, captions, and background removal through one shared audio engine; operate on media (cut / reframe / transform); and reuse assets across projects. Keeps search noise on disk, hands the agent one path or block. Use for any audio, image, icon, logo, voiceover, caption, color-grading, or media-asset need.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/media-use/SKILL.md",
+          "/home/jandradeu/.claude/skills/media-use/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 7,
+        "reason": "fit=3, evidence=0, portability=2, risk=0, cost=1"
+      },
+      {
+        "name": "frontend-design",
+        "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/frontend-design/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/frontend-design/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 6,
+        "reason": "fit=1, evidence=2, portability=2, risk=0, cost=0"
+      }
+    ],
     "agents": [],
     "mcps": [
       "aws-knowledge",
       "playwright"
     ],
     "hooks": []
+  },
+  "manualSelection": {
+    "approvedAt": "2026-07-24",
+    "reason": "Project-specific override: the generated ranking overweights HyperFrames media work and underweights implementation planning, React performance, and phased verification.",
+    "workflow": "lean",
+    "architecture": "frontend-first-contracts",
+    "agentStrategy": "risk-selected-flat",
+    "skills": [
+      "writing-plans",
+      "frontend-design",
+      "vercel-react-best-practices",
+      "webapp-testing"
+    ],
+    "agents": [
+      "slice_builder",
+      "quality_verifier"
+    ],
+    "mcps": [
+      "aws-knowledge",
+      "playwright"
+    ],
+    "coordination": "Contracts first; backend and frontend may run in parallel with exclusive repository ownership; lead integrates and performs the required security review; verifier is read-only after integration."
   },
   "reviews": {
     "security": {
@@ -460,6 +738,16 @@
         "approvalRequired": true
       },
       {
+        "stage": "test",
+        "command": [
+          "python",
+          "-m",
+          "pytest"
+        ],
+        "source": "Python manifest",
+        "approvalRequired": true
+      },
+      {
         "stage": "declared-smoke",
         "command": [
           "pnpm smoke"
@@ -509,19 +797,165 @@
   "rejected": {
     "skills": [
       {
+        "name": "vercel-react-best-practices",
+        "description": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/vercel-react-best-practices/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/vercel-react-best-practices/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 6,
+        "reason": "fit=1, evidence=2, portability=2, risk=0, cost=0",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes-core",
+        "description": "The HyperFrames composition contract — build one renderable project. Use for composition structure, the `data-*` timing attributes, `class=\"clip\"`, tracks, sub-compositions, variables, framework-owned media playback, deterministic-render rules, and validation. Also covers Tailwind projects and the STORYBOARD.md / SCRIPT.md plan formats. Read before writing composition HTML.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-core/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-core/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 5,
+        "reason": "fit=2, evidence=0, portability=2, risk=0, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes-creative",
+        "description": "Non-animation creative direction for HyperFrames videos. Use for design spec (frame.md / design.md) handling, palettes, typography, narration, beat planning, audio-reactive visuals, composition patterns, and brand / style decisions. For atomic motion patterns and scene blueprints, use `hyperframes-animation`.",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-creative/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-creative/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 5,
+        "reason": "fit=2, evidence=0, portability=2, risk=0, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes-registry",
+        "description": "Install, discover, and wire registry blocks and components into HyperFrames compositions. Use when running hyperframes add or hyperframes catalog, installing one item or every block matching a tag, wiring an installed item into index.html, or working with hyperframes.json. Covers discovery, install locations, block sub-composition wiring, component snippet merging, and authoring a new block or component to contribute upstream (idea → scaffold → validate → PR).",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-registry/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-registry/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 5,
+        "reason": "fit=1, evidence=0, portability=2, risk=2, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
         "name": "brainstorming",
         "description": "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation.",
         "scope": "project",
         "hosts": [
+          "claude",
           "codex"
         ],
         "sources": [
-          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md"
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/brainstorming/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/brainstorming/SKILL.md"
         ],
         "metadataConflict": false,
-        "portable": false,
-        "score": 2,
-        "reason": "fit=0, evidence=2, portability=0, risk=0, cost=0",
+        "portable": true,
+        "score": 4,
+        "reason": "fit=0, evidence=2, portability=2, risk=0, cost=0",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "writing-plans",
+        "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+        "scope": "project",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.agents/skills/writing-plans/SKILL.md",
+          "/home/jandradeu/Documentos/hackathon/agentic-dev-hackathon-setup/.claude/skills/writing-plans/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 4,
+        "reason": "fit=0, evidence=2, portability=2, risk=0, cost=0",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 3,
+        "reason": "fit=1, evidence=0, portability=2, risk=0, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes-cli",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-cli/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-cli/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 1,
+        "reason": "fit=0, evidence=0, portability=2, risk=0, cost=1",
+        "rejection": "score below cutoff or four-skill capacity cap"
+      },
+      {
+        "name": "hyperframes-keyframes",
+        "description": ">",
+        "scope": "user",
+        "hosts": [
+          "claude",
+          "codex"
+        ],
+        "sources": [
+          "/home/jandradeu/.agents/skills/hyperframes-keyframes/SKILL.md",
+          "/home/jandradeu/.claude/skills/hyperframes-keyframes/SKILL.md"
+        ],
+        "metadataConflict": false,
+        "portable": true,
+        "score": 1,
+        "reason": "fit=0, evidence=0, portability=2, risk=0, cost=1",
         "rejection": "score below cutoff or four-skill capacity cap"
       },
       {
@@ -558,17 +992,22 @@
   },
   "decision": {
     "selectedArchitecture": "frontend-first-contracts",
-    "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. React conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud.",
+    "rationale": "La experiencia juzgada depende de una respuesta visual inmediata y debe continuar aunque fallen Gemini, Claude o AWS Knowledge MCP. El frontend conserva el estado de sesión y aplica reglas adaptativas deterministas, mientras FastAPI ofrece contratos pequeños y seguros para enriquecer la experiencia con servicios cloud. El frontend vive en un repositorio separado y se despliega en Vercel, así que los esquemas versionados en product/contracts son la frontera de integración y no un detalle interno.",
     "evidence": [
       "El usuario aprobó una adaptación de dos velocidades: reacción local menor a 300 ms y diagnóstico cloud asíncrono.",
       "La demo debe conservar entrevista, mapa, evaluación y recalibración mediante fallbacks deterministas.",
       "El MVP no requiere cuentas, sincronización entre dispositivos ni persistencia de servidor.",
-      "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa."
+      "Los proveedores externos tienen límites de tiempo explícitos y respuestas validadas antes de afectar el mapa.",
+      "El usuario decidió el 2026-07-24 desplegar el frontend en Vercel desde un repositorio aparte, por lo que los contratos se exportan como JSON Schema desde los modelos pydantic y una prueba falla si divergen.",
+      "El blueprint curado, el catálogo AWS y los fixtures del recorrido IAM vs KMS ya están en el repositorio y pasan validación, de modo que el recorrido juzgado no depende de ningún proveedor."
     ],
     "dissent": [
       "Los tokens efímeros de Gemini Live requieren un spike temprano porque el mecanismo documentado usa una API experimental.",
-      "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP."
+      "La persistencia local no cubre continuidad entre dispositivos; esa capacidad queda fuera del MVP.",
+      "La separación en dos repositorios reintroduce CORS y un segundo health check que la topología de servicio único evitaba. El endpoint de emisión debe validar el origen permitido y aplicar cuotas globales; el esquema AuthToken de Gemini no vincula el token emitido a un origen web.",
+      "La frontera de contratos solo se sostiene si el repositorio del frontend consume los esquemas generados; si los copia a mano, la deriva vuelve a ser posible sin que ninguna prueba la detecte.",
+      "La petición AuthToken existente fue contrastada con un discovery legado v1alpha, pero la guía oficial vigente usa liveConnectConstraints y Live API v1beta. Además, la experiencia de audio bidireccional no fue probada en un navegador y el modelo configurado durante la preparación quedó retirado."
     ],
-    "decidedAt": "2026-07-24T23:03:23.143Z"
+    "decidedAt": "2026-07-25T00:15:44.443Z"
   }
 }

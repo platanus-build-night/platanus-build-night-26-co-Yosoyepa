@@ -1,0 +1,64 @@
+{
+  "$comment": "Generated from cloudpath_api.models by `uv run cloudpath-contracts --write`. Do not edit by hand.",
+  "$defs": {
+    "Confidence": {
+      "description": "Only two levels exist so the deterministic matrix stays exhaustive.",
+      "enum": [
+        "low",
+        "high"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "answer": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Answer",
+      "type": "string"
+    },
+    "confidence": {
+      "$ref": "#/$defs/Confidence"
+    },
+    "correct": {
+      "title": "Correct",
+      "type": "boolean"
+    },
+    "createdAt": {
+      "format": "date-time",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "hintsUsed": {
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Hintsused",
+      "type": "integer"
+    },
+    "nodeId": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Nodeid",
+      "type": "string"
+    },
+    "responseTimeMs": {
+      "maximum": 600000,
+      "minimum": 0,
+      "title": "Responsetimems",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "nodeId",
+    "answer",
+    "correct",
+    "confidence",
+    "responseTimeMs",
+    "hintsUsed",
+    "createdAt"
+  ],
+  "title": "Attempt",
+  "type": "object"
+}

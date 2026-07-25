@@ -1,0 +1,112 @@
+"""Settings for the CloudPath API boundary.
+
+Secrets live only in backend environment variables. Nothing in this module is
+logged or returned by `/api/health`; the health route reports provider *state*
+derived from whether a key is present, never the key itself.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+API_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = API_DIR.parents[1]
+
+# product/api/cloudpath_api/config.py -> product/contracts
+CONTRACTS_DIR = API_DIR.parent / "contracts"
+SCHEMAS_DIR = CONTRACTS_DIR / "schemas"
+FIXTURES_DIR = CONTRACTS_DIR / "fixtures"
+CATALOG_DIR = CONTRACTS_DIR / "catalog"
+
+
+# The nested groups below are plain models, not `BaseSettings`. A nested
+# `BaseSettings` reads its own fields from the environment *without* the outer
+# prefix, so `CLAUDE_HARD_S` or `TTL_SECONDS` would silently override a timeout
+# and break the "every CloudPath variable is CLOUDPATH_-prefixed" contract.
+# With `BaseModel` the only way in is the delimited form,
+# e.g. `CLOUDPATH_TIMEOUTS__CLAUDE_HARD_S`.
+
+
+class ProviderTimeouts(BaseModel):
+    """Warning threshold and hard limit per provider, in seconds.
+
+    The UI lets the user continue after the warning threshold; the hard limit
+    cancels the call and the caller degrades to a deterministic path.
+    """
+
+    gemini_warn_s: float = 5.0
+    gemini_hard_s: float = 10.0
+    claude_warn_s: float = 8.0
+    claude_hard_s: float = 16.0
+    aws_mcp_warn_s: float = 4.0
+    aws_mcp_hard_s: float = 8.0
+
+
+class SessionBudget(BaseModel):
+    """Hard caps per study session, protecting the USD 10 authorized budget."""
+
+    max_interview_questions: int = 6
+    max_claude_calls: int = 3
+    max_mcp_queries: int = 2
+    ttl_seconds: int = 3600
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="CLOUDPATH_",
+        # Absolute paths: the server runs with cwd `product/api` while the
+        # `.env.example` to copy lives at the repository root, so a relative
+        # `.env` would silently miss one of the two. Later files win.
+        env_file=(REPO_ROOT / ".env", API_DIR / ".env"),
+        env_file_encoding="utf-8",
+        env_nested_delimiter="__",
+        extra="ignore",
+    )
+
+    environment: Literal["local", "production"] = "local"
+
+    # The frontend deploys separately (Vercel), so the allowed origin is
+    # configuration rather than a constant. Local development validates the
+    # same code path against the Vite dev server.
+    allowed_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+    )
+
+    # Deterministic mode never contacts a provider. It backs the rehearsed demo
+    # and makes the whole judged path runnable offline.
+    demo_mode: bool = False
+
+    max_body_bytes: int = 64_000
+
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-opus-5"
+
+    gemini_api_key: str | None = None
+    gemini_live_model: str = "gemini-live-2.5-flash-preview"
+
+    aws_knowledge_mcp_url: str = "https://knowledge-mcp.global.api.aws"
+
+    timeouts: ProviderTimeouts = Field(default_factory=ProviderTimeouts)
+    budget: SessionBudget = Field(default_factory=SessionBudget)
+
+    @property
+    def claude_configured(self) -> bool:
+        return bool(self.anthropic_api_key) and not self.demo_mode
+
+    @property
+    def gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key) and not self.demo_mode
+
+    @property
+    def aws_mcp_configured(self) -> bool:
+        return bool(self.aws_knowledge_mcp_url) and not self.demo_mode
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

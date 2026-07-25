@@ -44,13 +44,28 @@ const agentsLines = (await readFile(join(projectRoot, "AGENTS.md"), "utf8")).spl
 ).length;
 if (agentsLines > 200) problems.push(`AGENTS.md is ${agentsLines} lines; target <= 200`);
 
+const vendoredSkills = new Set();
+const skillsLock = join(projectRoot, "skills-lock.json");
+if (existsSync(skillsLock)) {
+  try {
+    const lock = JSON.parse(await readFile(skillsLock, "utf8"));
+    for (const name of Object.keys(lock.skills ?? {})) vendoredSkills.add(name);
+  } catch (error) {
+    problems.push(`invalid JSON skills-lock.json: ${error.message}`);
+  }
+}
+
 for (const skill of await readdir(join(projectRoot, ".agents", "skills"))) {
   const path = join(projectRoot, ".agents", "skills", skill, "SKILL.md");
   const text = await readFile(path, "utf8");
   if (!text.startsWith("---\n") && !text.startsWith("---\r\n")) {
     problems.push(`${skill} has no YAML frontmatter`);
   }
-  if (text.includes("TODO")) problems.push(`${skill} contains TODO`);
+  // The placeholder guard targets unfinished first-party skills. Vendored skill
+  // text is upstream content, where "TODO" is usually part of the instructions.
+  if (!vendoredSkills.has(skill) && text.includes("TODO")) {
+    problems.push(`${skill} contains TODO`);
+  }
 }
 
 const secretPatterns = [

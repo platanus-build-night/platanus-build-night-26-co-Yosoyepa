@@ -4,6 +4,7 @@
 - Fecha: 2026-07-24
 - Nombre: CloudPath, provisional
 - Audiencia: público general que prepara AWS Certified Cloud Practitioner
+- Enmiendas: 2026-07-24, despliegue en dos repositorios (sección 15)
 
 ## 1. Resultado
 
@@ -353,16 +354,31 @@ dependencias externas.
 
 ## 15. Despliegue
 
-La topología es un único servicio HTTPS: FastAPI sirve el build estático de
-Vite y los endpoints `/api`. Esto elimina CORS entre frontend y backend,
-simplifica la demo y requiere un solo health check. El proveedor debe aceptar
-un proceso web de Python y variables de entorno; la selección y el despliegue
-requieren aprobación explícita.
+Enmienda del 2026-07-24: el frontend vive en un repositorio separado y se
+despliega en Vercel. La topología de servicio único queda descartada.
+
+Son dos despliegues y dos health checks. Este repositorio contiene la API
+FastAPI y los contratos compartidos; el repositorio del frontend consume
+`product/contracts/schemas` y se aborda cuando termine el diseño abierto.
+
+Como el frontend ya no comparte origen con la API, CORS vuelve a ser parte del
+diseño y no un problema eliminado. El origen permitido es configuración
+(`CLOUDPATH_ALLOWED_ORIGINS`), no una constante: el desarrollo local valida el
+mismo código contra el servidor de Vite antes de que exista un origen
+desplegado. El endpoint que emite el token valida el origen desplegado del
+frontend y aplica cuotas globales además de las cuotas de sesión. Esto es
+defensa en profundidad para el endpoint: el esquema AuthToken de Gemini no
+vincula el token emitido a un origen web.
+
+El proveedor de la API debe aceptar un proceso web de Python y variables de
+entorno. La selección y el despliegue requieren aprobación explícita.
 
 ## 16. Referencias técnicas
 
 - Google Gen AI SDK: tokens efímeros y Live API:
-  <https://googleapis.github.io/js-genai/release_docs/classes/tokens.Tokens.html>
+  <https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens>
+- Gemini 3.1 Flash Live Preview:
+  <https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-live-preview>
 - AWS Knowledge MCP Server:
   <https://awslabs.github.io/mcp/servers/aws-knowledge-mcp-server>
 - Sistema visual:

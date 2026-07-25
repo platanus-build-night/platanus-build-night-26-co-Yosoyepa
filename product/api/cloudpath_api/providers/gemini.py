@@ -1,0 +1,208 @@
+"""Gemini Live ephemeral-token adapter.
+
+The browser talks audio straight to Gemini Live, so the only secret-bearing hop
+is this one: CloudPath exchanges its long-lived `CLOUDPATH_GEMINI_API_KEY` for a
+short-lived, use-limited, configuration-locked token and hands *only that* to
+the browser. The API key never crosses the network boundary to the client.
+
+Transport is raw `httpx` on purpose. The project does not depend on the
+`google-genai` SDK: the token mint is one POST, the SDK would pull a large
+dependency tree into a stateless service, and keeping the call here means the
+whole transport can be swapped (or faked in tests) behind one function.
+
+Request shape is VERIFIED against the official Google API discovery document
+`https://generativelanguage.googleapis.com/$discovery/rest?version=v1alpha`
+(id `generativelanguage:v1alpha`, revision `20260721`, fetched 2026-07-24),
+which declares:
+
+  - `auth_tokens.create` -> `POST v1alpha/auth_tokens`, request and response
+    body both the `AuthToken` schema.
+  - `AuthToken.uses` (int32, default 1), `AuthToken.expireTime` and
+    `AuthToken.newSessionExpireTime` (RFC 3339), `AuthToken.fieldMask`,
+    `AuthToken.bidiGenerateContentSetup` (a `BidiGenerateContentSetup`).
+  - `AuthToken.name`: "Output only. Identifier. The token itself." -- the
+    minted token is the `name` field of the response.
+  - `BidiGenerateContentSetup.model` is required and formatted `models/{model}`.
+
+The security-critical detail also comes from that document: when `fieldMask` is
+empty and `bidiGenerateContentSetup` IS present, the effective session setup is
+taken *entirely* from this request and the setup the browser sends on connect is
+ignored. So we send the setup and omit `fieldMask`; a compromised client cannot
+repoint the token at another model or replace the interview instruction.
+
+Nothing here logs or returns a transcript, a prompt, a response body, or the
+API key. `bounded_call` logs provider, duration, attempts, and outcome only.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
+
+import httpx
+
+from cloudpath_api.config import Settings
+from cloudpath_api.models import ProviderName
+from cloudpath_api.providers.base import (
+    ProviderOutcome,
+    ProviderUnsafeToRetry,
+    bounded_call,
+    not_configured,
+)
+
+PROVIDER = ProviderName.GEMINI_LIVE.value
+
+AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1alpha/auth_tokens"
+
+# Two uses, not one: the browser may lose the WebSocket handshake on the first
+# try (flaky venue Wi-Fi during the demo). A second use lets it reconnect
+# without minting again, which would cost another interview-question budget
+# unit. `VoiceTokenResponse.max_uses` bounds this to 1-2.
+TOKEN_MAX_USES = 2
+
+# The browser must open the connection within this window, or the token is
+# dead. This is the number the frontend must act on, so it is what we report as
+# `expiresAt`.
+NEW_SESSION_WINDOW = timedelta(seconds=120)
+
+# Once open, the interview session itself may run this long. Six interview
+# turns fit comfortably; anything longer is a stuck client, not a candidate.
+SESSION_LIFETIME = timedelta(minutes=10)
+
+INTERVIEW_SYSTEM_INSTRUCTION = (
+    "Eres un entrevistador de CloudPath. Entrevistas en espanol a una persona "
+    "que se prepara para la certificacion AWS Certified Cloud Practitioner "
+    "(CLF-C02). Haz como maximo seis preguntas breves, una a la vez, sobre su "
+    "meta, fecha de examen, minutos disponibles por semana, experiencia previa "
+    "y formatos de estudio preferidos. No ensenes, no evalues y no hables de "
+    "otros temas. Cierra agradeciendo cuando tengas la informacion."
+)
+
+# (url, api key, json body, socket timeout) -> parsed AuthToken response.
+TokenTransport = Callable[..., Awaitable[dict[str, Any]]]
+
+
+@dataclass(frozen=True, slots=True)
+class EphemeralVoiceToken:
+    """What the browser needs, and nothing else."""
+
+    token: str
+    expires_at: datetime
+    model: str
+    max_uses: int
+
+
+def _build_auth_token_request(settings: Settings, now: datetime) -> dict[str, Any]:
+    """Build the `AuthToken` request body.
+
+    `fieldMask` is deliberately absent: that is what makes the setup below
+    authoritative over whatever the browser sends on connect.
+    """
+    return {
+        "uses": TOKEN_MAX_USES,
+        "expireTime": _rfc3339(now + SESSION_LIFETIME),
+        "newSessionExpireTime": _rfc3339(now + NEW_SESSION_WINDOW),
+        "bidiGenerateContentSetup": {
+            "model": f"models/{settings.gemini_live_model}",
+            "generationConfig": {"responseModalities": ["AUDIO"]},
+            "systemInstruction": {
+                "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
+            },
+            # The profile step needs the interview as text. Transcription runs
+            # in the browser-to-Gemini session; CloudPath never receives, logs,
+            # or stores the audio or the transcript.
+            "inputAudioTranscription": {},
+            "outputAudioTranscription": {},
+        },
+    }
+
+
+def _rfc3339(moment: datetime) -> str:
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+async def _post_auth_token(
+    *,
+    url: str,
+    api_key: str,
+    payload: dict[str, Any],
+    timeout_s: float,
+) -> dict[str, Any]:
+    """POST the token request. The key travels in a header, never in the URL.
+
+    `bounded_call` owns the real deadline; the socket timeout is derived from
+    the same hard limit so a hung connection cannot outlive it.
+    """
+    async with httpx.AsyncClient(timeout=timeout_s) as client:
+        response = await client.post(
+            url,
+            json=payload,
+            headers={
+                "x-goog-api-key": api_key,
+                "content-type": "application/json",
+            },
+        )
+    # A rejected key or malformed request will be rejected identically on a
+    # second attempt, so do not burn the deadline retrying it.
+    if 400 <= response.status_code < 500:
+        raise ProviderUnsafeToRetry(f"auth_tokens rejected: {response.status_code}")
+    response.raise_for_status()
+    body = response.json()
+    if not isinstance(body, dict):
+        raise ValueError("auth_tokens response was not an object")
+    return body
+
+
+async def mint_voice_token(
+    settings: Settings,
+    *,
+    transport: TokenTransport | None = None,
+) -> ProviderOutcome[EphemeralVoiceToken]:
+    """Mint one ephemeral Gemini Live token, or report why there is none.
+
+    Never raises. When the outcome carries no value the caller must degrade to
+    the written interview: an unconfigured or unreachable Gemini is a normal,
+    expected state of this product, not an error.
+    """
+    if not settings.gemini_configured:
+        # Covers both a missing key and deterministic demo mode. No network
+        # call is attempted in either case.
+        return cast(
+            "ProviderOutcome[EphemeralVoiceToken]", not_configured(PROVIDER)
+        )
+
+    api_key = cast(str, settings.gemini_api_key)
+    hard_s = settings.timeouts.gemini_hard_s
+
+    async def operation() -> EphemeralVoiceToken:
+        now = datetime.now(tz=UTC)
+        send = transport or _post_auth_token
+        body = await send(
+            url=AUTH_TOKENS_URL,
+            api_key=api_key,
+            payload=_build_auth_token_request(settings, now),
+            timeout_s=hard_s,
+        )
+        token = body.get("name")
+        if not isinstance(token, str) or not token:
+            raise ValueError("auth_tokens response carried no token")
+        return EphemeralVoiceToken(
+            token=token,
+            # Report the window in which the browser may still open a session,
+            # which is the earlier and therefore the actionable expiry.
+            expires_at=now + NEW_SESSION_WINDOW,
+            # Unqualified name: that is what the client-side Live API expects,
+            # and it is the same model the token is locked to server-side.
+            model=settings.gemini_live_model,
+            max_uses=TOKEN_MAX_USES,
+        )
+
+    return await bounded_call(
+        operation,
+        provider=PROVIDER,
+        warn_s=settings.timeouts.gemini_warn_s,
+        hard_s=hard_s,
+        retry=True,
+    )

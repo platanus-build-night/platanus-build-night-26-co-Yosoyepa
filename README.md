@@ -15,7 +15,7 @@ decision.
 corepack enable
 pnpm install
 pnpm env:doctor
-pnpm setup
+pnpm run setup
 pnpm intake
 pnpm status
 ```
@@ -55,7 +55,7 @@ by intake.
 | Command | Purpose |
 | --- | --- |
 | `pnpm env:doctor` | Check required and optional local tools. |
-| `pnpm setup` | Initialize shared hackathon artifacts without touching credentials. |
+| `pnpm run setup` | Initialize shared hackathon artifacts without touching credentials. `pnpm setup` is a built-in pnpm command, so the `run` is required. |
 | `pnpm intake` | Interview, scan metadata, and generate capability hypotheses. |
 | `pnpm discover` | Refresh discovery after the repository changes. |
 | `pnpm hackathon decide --input <file>` | Record the winning architecture hypothesis and evidence. |

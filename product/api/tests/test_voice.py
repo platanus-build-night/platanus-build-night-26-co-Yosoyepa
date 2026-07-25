@@ -1,0 +1,160 @@
+"""Tests for the voice-token slice.
+
+These build a minimal app around `routes.voice` instead of using the shared
+`client` fixture: the full app validates curated contract data at startup, and
+this slice must be provable on its own.
+
+The contract under test is not "voice works". It is: the API key never reaches
+the browser, a broken or unconfigured Gemini degrades with HTTP 200 so the
+written interview can take over, and one session cannot mint more than six
+tokens.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from cloudpath_api.config import ProviderTimeouts, Settings, get_settings
+from cloudpath_api.deps import reset_budget_tracker
+from cloudpath_api.providers import gemini
+from cloudpath_api.routes import voice
+from cloudpath_api.session import SESSION_HEADER
+
+FAKE_TOKEN = "auth_tokens/fake-ephemeral-token"
+
+
+def build_app(settings: Settings) -> FastAPI:
+    """Minimal app: this router only, mounted where `main.py` mounts it."""
+    app = FastAPI()
+    app.include_router(voice.router, prefix="/api")
+    app.dependency_overrides[get_settings] = lambda: settings
+    return app
+
+
+@pytest.fixture(autouse=True)
+def _clean_budget() -> Iterator[None]:
+    reset_budget_tracker()
+    yield
+    reset_budget_tracker()
+
+
+def post_token(client: TestClient, session_id: str = "session-a") -> httpx.Response:
+    return client.post("/api/voice/token", headers={SESSION_HEADER: session_id})
+
+
+async def _fake_mint(**kwargs: Any) -> dict[str, Any]:
+    """Stand-in for the `auth_tokens.create` transport."""
+    return {"name": FAKE_TOKEN}
+
+
+def test_demo_mode_degrades_without_touching_the_network(
+    demo_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("demo mode must not open an HTTP client")
+
+    monkeypatch.setattr(httpx, "AsyncClient", explode)
+
+    with TestClient(build_app(demo_settings)) as client:
+        response = post_token(client)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["degraded"] is True
+    assert body["token"] == voice.DEGRADED_TOKEN
+    assert body["maxUses"] == 1
+    # Immediate expiry: nothing may treat the placeholder as a credential.
+    expires_at = datetime.fromisoformat(body["expiresAt"])
+    assert expires_at <= datetime.now(tz=UTC)
+
+
+def test_successful_mint_returns_locked_model_and_future_expiry(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gemini, "_post_auth_token", _fake_mint)
+
+    with TestClient(build_app(live_settings)) as client:
+        response = post_token(client)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["degraded"] is False
+    assert body["token"] == FAKE_TOKEN
+    assert body["model"] == live_settings.gemini_live_model
+    assert 1 <= body["maxUses"] <= 2
+    assert datetime.fromisoformat(body["expiresAt"]) > datetime.now(tz=UTC)
+
+
+def test_request_body_locks_model_and_omits_field_mask(
+    live_settings: Settings,
+) -> None:
+    """`fieldMask` absent is what makes the server-side setup authoritative."""
+    payload = gemini._build_auth_token_request(live_settings, datetime.now(tz=UTC))
+
+    assert "fieldMask" not in payload
+    setup = payload["bidiGenerateContentSetup"]
+    assert setup["model"] == f"models/{live_settings.gemini_live_model}"
+    assert payload["uses"] == gemini.TOKEN_MAX_USES
+
+
+def test_response_never_carries_the_api_key(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gemini, "_post_auth_token", _fake_mint)
+
+    with TestClient(build_app(live_settings)) as client:
+        response = post_token(client)
+
+    assert live_settings.gemini_api_key is not None
+    assert live_settings.gemini_api_key not in response.text
+
+
+def test_provider_timeout_degrades_instead_of_failing(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+
+    async def hang(**kwargs: Any) -> dict[str, Any]:
+        await asyncio.sleep(5)
+        raise AssertionError("the hard limit should have cancelled this call")
+
+    monkeypatch.setattr(gemini, "_post_auth_token", hang)
+    # Same policy as production, compressed so the test does not wait 10s.
+    impatient = live_settings.model_copy(
+        update={"timeouts": ProviderTimeouts(gemini_warn_s=0.02, gemini_hard_s=0.05)}
+    )
+
+    with TestClient(build_app(impatient)) as client:
+        response = post_token(client)
+
+    assert response.status_code == 200
+    assert response.json()["degraded"] is True
+
+
+def test_seventh_token_request_in_a_session_is_rejected(
+    demo_settings: Settings,
+) -> None:
+    with TestClient(build_app(demo_settings)) as client:
+        for _ in range(demo_settings.budget.max_interview_questions):
+            assert post_token(client).status_code == 200
+
+        response = post_token(client)
+
+    assert response.status_code == 429
+    assert response.json()["detail"]["code"] == "session_budget_exhausted"
+
+
+def test_sessions_have_independent_budgets(demo_settings: Settings) -> None:
+    with TestClient(build_app(demo_settings)) as client:
+        for _ in range(demo_settings.budget.max_interview_questions):
+            post_token(client, session_id="session-a")
+
+        assert post_token(client, session_id="session-a").status_code == 429
+        assert post_token(client, session_id="session-b").status_code == 200
