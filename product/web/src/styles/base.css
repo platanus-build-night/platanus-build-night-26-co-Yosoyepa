@@ -122,10 +122,8 @@ a {
   transform: translateY(-1px);
 }
 
-.button:focus-visible,
-.icon-link:focus-visible,
-.brand:focus-visible {
-  outline: 3px solid rgb(34 211 238 / 0.45);
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid #c4b5fd;
   outline-offset: 3px;
 }
 

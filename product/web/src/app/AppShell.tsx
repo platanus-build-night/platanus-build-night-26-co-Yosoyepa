@@ -17,7 +17,7 @@ export function AppShell() {
         <nav aria-label="Navegación principal">
           <a
             className="icon-link"
-            href="https://github.com/"
+            href="https://github.com/Yosoyepa/agentic-dev-hackathon-setup"
             aria-label="Código abierto de CloudPath"
             rel="noreferrer"
             target="_blank"

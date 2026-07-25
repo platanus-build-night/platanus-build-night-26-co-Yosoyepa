@@ -38,14 +38,22 @@ export function sessionReducer(
       return { ...state, localSignal: action.payload };
     case "route/replaced":
       return { ...state, route: action.payload };
-    case "adaptation/accepted":
+    case "adaptation/applied":
       if (
         state.route === null ||
-        action.payload.requestRouteVersion !== state.route.routeVersion
+        action.payload.decision.requestRouteVersion !==
+          state.route.routeVersion ||
+        action.payload.routeBefore.routeVersion !== state.route.routeVersion ||
+        action.payload.routeAfter.routeVersion !== state.route.routeVersion + 1
       ) {
         return state;
       }
-      return { ...state, lastAdaptation: action.payload };
+      return {
+        ...state,
+        route: action.payload.routeAfter,
+        lastAdaptation: action.payload,
+        providerMode: action.payload.degraded ? "degraded" : "online",
+      };
     case "provider/degraded":
       return { ...state, providerMode: "degraded" };
     case "session/restored":

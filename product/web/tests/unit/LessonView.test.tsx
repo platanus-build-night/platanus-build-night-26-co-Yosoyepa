@@ -1,0 +1,40 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+import { LessonView } from "../../src/features/lesson/LessonView";
+import lessonFixture from "../../src/contracts/generated/fixtures/iam-fundamentals-lesson.json";
+import type { Lesson } from "../../src/contracts/generated/contracts";
+
+describe("LessonView", () => {
+  it("renders contract content, sources, and the assessment handoff", () => {
+    render(
+      <MemoryRouter>
+        <LessonView lesson={lessonFixture as Lesson} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: lessonFixture.title }),
+    ).toBeVisible();
+    expect(screen.getByText(lessonFixture.activity)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Probar lo que entendí" }),
+    ).toHaveAttribute(
+      "href",
+      `/assessment/${lessonFixture.nodeId}`,
+    );
+    expect(
+      screen.getAllByRole("link", { name: /abrir .* pestaña nueva/i }),
+    ).toHaveLength(lessonFixture.sourceRefs.length);
+  });
+
+  it("makes fallback mode explicit", () => {
+    render(
+      <MemoryRouter>
+        <LessonView lesson={lessonFixture as Lesson} degraded />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Modo respaldo")).toBeVisible();
+  });
+});

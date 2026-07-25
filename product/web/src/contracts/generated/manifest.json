@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "source": "product/contracts",
-  "sourceTree": "a68dc2997082af1bef9196c1908036d8621b02ca",
+  "sourceTree": "8681c20e996e83d968336d13e3538bc644f57b60",
   "files": {
     "adaptation-matrix.json": "d2fd19e17d45d6882a84cc76d945775e22f3733bb7be8e79e2fa41acaaa32360",
     "fixtures/demo-profile.json": "f5d914c55112020a22307125d07d8e853ab1afcb81b429a6b543d9dbc17aa072",
     "fixtures/demo-route.json": "cb3359e4c61b1e5f20e36109bdef9bde05fdb7b61a50296d4c8a0279e619daa0",
     "fixtures/demo-transcript.json": "2e840b2d1c719b517d33f20acce73eb2dadd19b58efa9e9b2d4e0a2749636c26",
-    "fixtures/high-confidence-wrong-attempt.json": "997d4fa0d8c614a95112330c72a1b83728c82793fd772f0c002b0dc6b5f6d6f1",
+    "fixtures/high-confidence-wrong-attempt.json": "881554d6b8c356cd15c5d7a4c5cd5c3ae1091ef7af995498b8d7640284e4dbf4",
     "fixtures/iam-fundamentals-lesson.json": "46362663574d013b2b135080df1ac390f496449e449bc05d89738b67474561b5",
     "fixtures/iam-vs-kms-intervention.json": "b2d0053a95f3a1d7a54f92488f4adf22656f127c455cd3bae8705f49c2adb8c6",
     "fixtures/iam-vs-kms-lesson.json": "fa24d5c39f5d74c6c82bc61f00d041476bfbfba254f45d7004fb292ee14f1c16",

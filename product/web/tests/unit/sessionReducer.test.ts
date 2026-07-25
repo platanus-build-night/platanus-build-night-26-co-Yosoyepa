@@ -64,9 +64,45 @@ describe("sessionReducer", () => {
 
     expect(
       sessionReducer(state, {
-        type: "adaptation/accepted",
-        payload: staleDecision,
+        type: "adaptation/applied",
+        payload: {
+          decision: staleDecision,
+          routeBefore: { ...demoRoute, routeVersion: 1 },
+          routeAfter: routeV2,
+          degraded: true,
+          source: "deterministic",
+        },
       }),
     ).toBe(state);
+  });
+
+  it("applies a fresh adaptation atomically and keeps its provenance", () => {
+    const state: SessionState = {
+      ...initialSessionState,
+      route: demoRoute,
+    };
+    const decision: AdaptationDecision = {
+      requestRouteVersion: 1,
+      diagnosis: "Confundió control de acceso con cifrado.",
+      rationale: "Insertar una comparación antes de continuar.",
+      operations: [],
+    };
+    const routeAfter = { ...demoRoute, routeVersion: 2 } as RouteState;
+
+    const next = sessionReducer(state, {
+      type: "adaptation/applied",
+      payload: {
+        decision,
+        routeBefore: demoRoute,
+        routeAfter,
+        degraded: true,
+        source: "deterministic",
+      },
+    });
+
+    expect(next.route?.routeVersion).toBe(2);
+    expect(next.lastAdaptation?.routeBefore.routeVersion).toBe(1);
+    expect(next.lastAdaptation?.source).toBe("deterministic");
+    expect(next.providerMode).toBe("degraded");
   });
 });

@@ -20,6 +20,14 @@ export interface LocalSignal {
   kind: LocalIntervention;
 }
 
+export interface AppliedAdaptation {
+  decision: AdaptationDecision;
+  routeBefore: RouteState;
+  routeAfter: RouteState;
+  source: "claude" | "deterministic";
+  degraded: boolean;
+}
+
 export interface SessionState {
   schemaVersion: 1;
   profile: LearnerProfile | null;
@@ -28,7 +36,7 @@ export interface SessionState {
   interviewAnswers: InterviewAnswer[];
   transcript: string;
   activeLesson: Lesson | null;
-  lastAdaptation: AdaptationDecision | null;
+  lastAdaptation: AppliedAdaptation | null;
   localSignal: LocalSignal | null;
   providerMode: "online" | "degraded" | "demo";
 }
@@ -48,7 +56,7 @@ export type SessionAction =
   | { type: "attempt/recorded"; payload: Attempt }
   | { type: "route/local-signal"; payload: LocalSignal }
   | { type: "route/replaced"; payload: RouteState }
-  | { type: "adaptation/accepted"; payload: AdaptationDecision }
+  | { type: "adaptation/applied"; payload: AppliedAdaptation }
   | { type: "provider/degraded" }
   | { type: "session/restored"; payload: PersistedSession }
   | { type: "session/reset" };
