@@ -214,6 +214,6 @@ async def mint_voice_token(
         # Minting is not idempotent: if the request reached Gemini but the
         # response was lost, a retry would mint a second token against the
         # same budget unit. Fail instead; the route degrades to the written
-        # interview and the session may mint once more on the next attempt.
+        # interview for the remainder of this one-mint study session.
         retry=False,
     )

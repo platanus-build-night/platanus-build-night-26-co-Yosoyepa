@@ -65,7 +65,9 @@ async def get_app_settings(request: Request) -> Settings:
     return settings
 
 
-def get_budget_tracker(request: Request, settings: SettingsDep) -> SessionBudgetTracker:
+def get_budget_tracker(
+    request: Request, settings: SettingsDep
+) -> SessionBudgetTracker:
     tracker = getattr(request.app.state, "session_budget", None)
     if tracker is None:
         tracker = SessionBudgetTracker(settings.budget)

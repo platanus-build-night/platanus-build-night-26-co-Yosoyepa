@@ -1,16 +1,15 @@
 """CloudPath API application factory.
 
-This is the prepared skeleton, not the implementation. It boots, validates the
-curated contract data, applies the cross-cutting concerns that are settled
-decisions (origin allowlist, body-size ceiling, contract-data failure
-handling), and exposes one extension point for the feature routes.
+It boots, validates the curated contract data, applies the cross-cutting
+concerns that are settled decisions (origin allowlist, body-size ceiling,
+contract-data failure handling), and mounts the five MVP routes.
 
 The deployed topology is two services: this API, and the frontend in a separate
 repository deployed to Vercel. The allowed origin is therefore configuration
 (`CLOUDPATH_ALLOWED_ORIGINS`), not a constant — see section 15 of
 `docs/superpowers/specs/2026-07-24-cloudpath-design.md`.
 
-Routes to build, each declared WITHOUT the `/api` prefix (this module adds it):
+Routes are declared WITHOUT the `/api` prefix (this module adds it):
 
     POST /voice/token   short-lived, restricted Gemini Live token
     POST /profile       transcript and answers -> LearnerProfile + RouteState
@@ -18,7 +17,6 @@ Routes to build, each declared WITHOUT the `/api` prefix (this module adds it):
     POST /adapt         AdaptationDecision, validated against the allowlist
     GET  /health        availability and per-provider state
 
-Register each one in `feature_routers()` as it lands.
 """
 
 from __future__ import annotations
@@ -33,6 +31,9 @@ from fastapi.responses import JSONResponse
 
 from cloudpath_api import __version__
 from cloudpath_api.config import Settings, get_settings
+from cloudpath_api.deps import install_app_state
+from cloudpath_api.middleware import BoundedBodyMiddleware
+from cloudpath_api.routes import adapt, health, lesson, profile, voice
 from cloudpath_api.session import SESSION_HEADER
 from cloudpath_api.store import ContractDataError, load_all
 
@@ -40,13 +41,14 @@ logger = logging.getLogger("cloudpath")
 
 
 def feature_routers() -> Sequence[APIRouter]:
-    """The feature routes, mounted under `/api`.
-
-    Empty by design: the repository is prepared for development, and the
-    endpoints are the development work. Append each router here as it is built
-    so `main.py` stays the single place that knows the mounted surface.
-    """
-    return ()
+    """Return the complete MVP surface, mounted once under `/api`."""
+    return (
+        health.router,
+        voice.router,
+        profile.router,
+        lesson.router,
+        adapt.router,
+    )
 
 
 @asynccontextmanager
@@ -54,7 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Validate the curated contract data at startup: a malformed fixture must
     # fail here, not halfway through the demo.
     load_all()
-    settings = get_settings()
+    settings: Settings = app.state.settings
     logger.info(
         "cloudpath api ready",
         extra={
@@ -77,7 +79,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary="Voice tokens, learner profile, micro-lesson, and route adaptation.",
         lifespan=lifespan,
     )
+    # These objects belong to this app instance. Tests and multi-app processes
+    # must never share configuration or monetary counters through module
+    # singletons.
+    install_app_state(app, settings)
 
+    # Starlette wraps the last-added middleware outermost. Add the body limiter
+    # first so CORS can still decorate a JSON 413 for an allowed browser origin.
+    app.add_middleware(BoundedBodyMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -86,25 +95,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["content-type", SESSION_HEADER],
         max_age=600,
     )
-
-    max_body = settings.max_body_bytes
-
-    @app.middleware("http")
-    async def limit_body_size(request: Request, call_next):  # noqa: ANN001, ANN202
-        declared = request.headers.get("content-length")
-        if declared is not None:
-            try:
-                if int(declared) > max_body:
-                    return JSONResponse(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        content={"detail": {"code": "body_too_large", "limit": max_body}},
-                    )
-            except ValueError:
-                return JSONResponse(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    content={"detail": {"code": "invalid_content_length"}},
-                )
-        return await call_next(request)
 
     @app.exception_handler(ContractDataError)
     async def contract_data_error(

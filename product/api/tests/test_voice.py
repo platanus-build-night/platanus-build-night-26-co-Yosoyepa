@@ -265,8 +265,11 @@ def test_app_instances_have_isolated_budgets(demo_settings: Settings) -> None:
         assert post_token(client_two).status_code == 200
 
 
-def test_app_instances_have_isolated_settings(live_settings: Settings) -> None:
+def test_app_instances_have_isolated_settings(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Routes resolve the settings of *their* app, not a process singleton."""
+    monkeypatch.setattr(gemini, "_post_auth_token", _fake_mint)
     demo = live_settings.model_copy(update={"demo_mode": True})
 
     with TestClient(build_app(demo)) as demo_client:
@@ -281,8 +284,6 @@ def test_app_instances_have_isolated_settings(live_settings: Settings) -> None:
         ).json()
 
     assert demo_body["degraded"] is True
-    # The live app still attempts a real mint (which fails offline), so it
-    # degrades too — but via the provider path, not demo mode. The observable
-    # difference is that each app kept its own settings object.
+    assert live_body["degraded"] is False
     assert demo_client.app.state.settings.demo_mode is True
     assert live_client.app.state.settings.demo_mode is False

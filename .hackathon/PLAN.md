@@ -1,10 +1,11 @@
 # Delivery plan
 
-Estado al 2026-07-24: **preparación terminada y desarrollo parcial no
-integrado.** Se conserva el núcleo útil escrito accidentalmente —contratos,
-datos, motor adaptativo, adaptadores y pruebas—, pero no se cuenta como slice
-terminada porque la aplicación principal todavía no monta las rutas ni existe
-un recorrido visible de extremo a extremo.
+Estado al 2026-07-24: **slice backend determinista integrada; frontend
+deliberadamente pausado mientras se refina su diseño.** La aplicación FastAPI
+monta sus cinco rutas bajo `/api` y el recorrido profile → lesson → adapt está
+probado en la aplicación real. Esto no equivale todavía al producto terminado:
+faltan la experiencia visual, el spike de audio en navegador, los
+enriquecimientos cloud, `pnpm smoke`, despliegue y ensayo.
 
 ## Lo que entregó la preparación
 
@@ -17,83 +18,56 @@ un recorrido visible de extremo a extremo.
 - Datos curados validados al arrancar: blueprint de 25 nodos en los cuatro
   dominios CLF-C02, catálogo de fuentes AWS para 22 nodos, y los fixtures del
   recorrido `IAM vs KMS`.
-- Esqueleto de aplicación que arranca sin rutas: allowlist de origen, límite de
-  tamaño de cuerpo, manejo de datos de contrato corruptos, y un único punto de
-  extensión `feature_routers()` en `main.py`.
+- Aplicación FastAPI con allowlist de origen, límite del stream real, manejo de
+  datos de contrato corruptos, estado y presupuestos aislados por instancia, y
+  cinco rutas montadas desde `feature_routers()`.
 - Licencia MIT, `.env.example` derivado de la configuración real, y comandos
   `pnpm dev`, `pnpm api:install`, `pnpm api:test`, `pnpm contracts:check`.
 
-## Slice 0: risk spike — PENDIENTE
+## Slice 0: risk spike — PARCIAL
 
 - Hipótesis: confiabilidad y latencia de la entrevista de voz bidireccional en
   vivo dentro del navegador, incluida la recuperación si Gemini Live falla o
   agota cuota.
-- Resultado parcial: el agente anterior contrastó el método legado
-  `POST v1alpha/auth_tokens` y el campo de respuesta `name` con el discovery
-  oficial. La guía oficial actualizada el 2026-07-23 muestra
-  `liveConnectConstraints` y conecta el token con Live API `v1beta`; por tanto
-  el payload existente con `bidiGenerateContentSetup` no se considera vigente
-  hasta migrarlo y probarlo contra el servicio actual.
+- Resultado backend: emisión migrada a `POST /v1beta/auth_tokens`,
+  `liveConnectConstraints`, `gemini-3.1-flash-live-preview`,
+  `sessionResumption`, modalidad `AUDIO` y transcripciones bloqueadas desde el
+  servidor. El mint no idempotente se ejecuta una sola vez.
 - El diseño mantiene la configuración bloqueada desde el backend, ahora
   mediante `liveConnectConstraints`: modelo, modalidad de audio, instrucciones
   y transcripción no quedan a elección del navegador.
-- Límites que deben conservarse: token de vida corta, ventana corta para abrir
-  una sesión y máximo dos usos para permitir una reconexión.
-- El modelo configurado, `gemini-live-2.5-flash-preview`, fue retirado. Antes de
-  considerar resuelto el spike hay que migrarlo a
-  `gemini-3.1-flash-live-preview` y probar audio bidireccional, transcript,
-  permisos de micrófono y fallback escrito en un navegador real.
+- Límites implementados: token de vida corta, ventana corta para abrir una
+  sesión, `uses=1`, una emisión por sesión y cuota global atómica en memoria.
+  La reconexión usa el handle de `sessionResumption`, no una segunda sesión.
+- Pendiente para cerrar el spike: probar audio bidireccional, transcript,
+  permisos de micrófono, recuperación y fallback escrito en un navegador real.
 - Kill criterion: 45 minutos para una conversación audible estable y un
   transcript visible. Si falla, la demo principal usa la entrevista escrita y
   la voz queda como bonus, sin comprometer el recorrido.
 
-## Implementación adelantada que ya existe en el repositorio
-
-Se escribió durante la preparación, excede su alcance, y se conserva por decisión
-explícita del responsable. **No está montada**: `feature_routers()` devuelve
-vacío, así que la API no expone ningún endpoint todavía. Quien desarrolle decide
-si la adopta o la reemplaza.
+## Slice backend integrada
 
 | Archivo | Qué es | Evidencia |
 | --- | --- | --- |
 | `cloudpath_api/adaptation.py` | Motor determinista: matriz, validación de operaciones permitidas, rechazo de parches de versión antigua | 21 pruebas en verde |
-| `cloudpath_api/providers/gemini.py` | Adaptador de token efímero legado | Estructura interna probada, pero requiere migración a `liveConnectConstraints` y Live `v1beta` |
-| `cloudpath_api/routes/voice.py` | `POST /voice/token`, degrada a texto sin 5xx | 7 pruebas en verde, **sin montar** |
-| `cloudpath_api/providers/base.py` | Llamadas acotadas con límite duro y un reintento seguro | Cubierto por las pruebas de voz |
-| `cloudpath_api/session.py`, `deps.py` | Presupuesto por sesión (6 preguntas, 3 Claude, 2 MCP) y cableado | Cubierto por pruebas unitarias, pero el token de voz consume hoy el contador equivocado |
-
-## Correcciones obligatorias antes de montar endpoints
-
-1. Migrar la emisión a `liveConnectConstraints`, Live API `v1beta` y
-   `gemini-3.1-flash-live-preview`; después ejecutar el spike en navegador.
-2. Crear un presupuesto independiente de sesión de voz: un token por
-   entrevista, con como máximo dos usos para reconexión. Las seis preguntas se
-   controlan dentro de la entrevista, no minteando seis tokens.
-3. Añadir una cuota global de proceso/proveedor. Un `x-cloudpath-session`
-   elegido por el navegador no evita que un cliente rote identificadores.
-4. Validar `Origin` en el endpoint de emisión, devolver
-   `Cache-Control: no-store` y documentar que CORS no vincula el token emitido
-   a un origen.
-5. Aplicar el límite de cuerpo sobre el stream real; `Content-Length` por sí
-   solo no detiene cuerpos enviados con transferencia fragmentada.
-6. Montar las rutas en la aplicación principal y probarlas a través de esa
-   aplicación, no únicamente mediante routers aislados.
-7. Congelar y versionar los JSON Schema que consumirá el segundo repositorio;
-   una copia manual sin comprobación no constituye una frontera de contratos.
+| `cloudpath_api/providers/gemini.py` | Adaptador de token efímero Live `v1beta`, uso único y sin retry | Payload exacto y transporte único probados |
+| `cloudpath_api/routes/voice.py` | `POST /api/voice/token`, Origin estricto, no-store y degradación escrita | Casos positivos y negativos a través de FastAPI |
+| `cloudpath_api/routes/profile.py` | Perfil y ruta deterministas desde respuestas escritas | Respuestas inválidas degradan sin 500 |
+| `cloudpath_api/routes/lesson.py` | Microlección `IAM vs KMS` con catálogo AWS curado | Fuente oficial y 404 estable probados |
+| `cloudpath_api/routes/adapt.py` | Decisión adaptativa explicable y validada | Camino juzgado y fallos coherentes probados |
+| `cloudpath_api/main.py` | Cinco rutas, body cap por chunks, CORS y estado por app | OpenAPI exacto y aislamiento entre apps probados |
 
 ## Desarrollo pendiente
 
-1. Montar o reemplazar `/voice/token` en `feature_routers()`.
-2. `POST /profile`: transcript y respuestas a `LearnerProfile` + `RouteState`
-   desde el blueprint, con fallback determinista si Claude falla.
-3. `POST /lesson`: microlección con `SourceRef[]` oficiales vía AWS Knowledge MCP
-   read-only, con fallback al catálogo curado.
-4. `POST /adapt`: diagnóstico pedagógico de Claude validado contra las cinco
-   operaciones permitidas antes de tocar el mapa.
-5. `GET /health`: disponibilidad y estado por proveedor, sin llamadas salientes.
-6. `pnpm smoke`: el recorrido juzgado ejecutable de punta a punta. El gate de
+1. Enriquecer `/profile` y `/adapt` con Claude detrás del fallback
+   determinista ya probado.
+2. Enriquecer `/lesson` con AWS Knowledge MCP read-only detrás del catálogo
+   local ya probado.
+3. Ejecutar el spike real de Gemini Live en navegador; la prueba actual cubre
+   emisión y seguridad del token, no audio.
+4. `pnpm smoke`: el recorrido juzgado ejecutable de punta a punta. El gate de
    ship lo exige y hoy no existe.
-7. Frontend en su propio repositorio, consumiendo `product/contracts/schemas`.
+5. Frontend en su propio repositorio, consumiendo `product/contracts/schemas`.
 
 ## ORCHESTRATION_PLAN
 

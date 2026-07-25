@@ -28,6 +28,6 @@ def adapt_route(request: AdaptRequest) -> AdaptResponse:
         return adapt_service.build_adapt_response(request)
     except AdaptationRejected as error:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"code": error.code, "reason": error.reason},
         ) from error
