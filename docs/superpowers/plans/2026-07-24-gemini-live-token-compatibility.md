@@ -91,11 +91,13 @@ def test_request_body_locks_model_via_bidi_generate_content_setup(
 Run:
 
 ```bash
+uv sync --directory product/api --extra dev
 uv run --directory product/api pytest \
   tests/test_voice.py::test_request_body_locks_model_via_bidi_generate_content_setup -q
 ```
 
-Expected: FAIL because `bidiGenerateContentSetup` is absent.
+Expected: dependencies synchronize successfully, then the test FAILS because
+`bidiGenerateContentSetup` is absent.
 
 - [ ] **Step 3: Replace the request setup in `_build_auth_token_request`**
 
