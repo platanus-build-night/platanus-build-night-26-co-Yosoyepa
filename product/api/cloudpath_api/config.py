@@ -51,6 +51,12 @@ class SessionBudget(BaseModel):
     """Hard caps per study session, protecting the USD 10 authorized budget."""
 
     max_interview_questions: int = 6
+    # One voice session (one minted token) per interview. The six questions
+    # happen inside that session; they are not six token mints.
+    max_voice_sessions: int = 1
+    # Process-wide cap on minted tokens. A browser can rotate the anonymous
+    # session id, so the per-session caps alone cannot protect the budget.
+    max_voice_tokens_global: int = 25
     max_claude_calls: int = 3
     max_mcp_queries: int = 2
     ttl_seconds: int = 3600
@@ -84,10 +90,12 @@ class Settings(BaseSettings):
     max_body_bytes: int = 64_000
 
     anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-opus-5"
+    anthropic_model: str = "claude-sonnet-5"
 
     gemini_api_key: str | None = None
-    gemini_live_model: str = "gemini-live-2.5-flash-preview"
+    # `gemini-live-2.5-flash-preview` was retired; this is the current Live
+    # model per the official ephemeral-token guide (2026-07-23).
+    gemini_live_model: str = "gemini-3.1-flash-live-preview"
 
     aws_knowledge_mcp_url: str = "https://knowledge-mcp.global.api.aws"
 

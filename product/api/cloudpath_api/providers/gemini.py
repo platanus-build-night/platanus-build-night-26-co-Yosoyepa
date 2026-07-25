@@ -10,25 +10,24 @@ Transport is raw `httpx` on purpose. The project does not depend on the
 dependency tree into a stateless service, and keeping the call here means the
 whole transport can be swapped (or faked in tests) behind one function.
 
-Request shape is VERIFIED against the official Google API discovery document
-`https://generativelanguage.googleapis.com/$discovery/rest?version=v1alpha`
-(id `generativelanguage:v1alpha`, revision `20260721`, fetched 2026-07-24),
-which declares:
+Request shape is VERIFIED against the official guide
+`https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens`
+(last updated 2026-07-23, fetched 2026-07-25), which shows:
 
-  - `auth_tokens.create` -> `POST v1alpha/auth_tokens`, request and response
-    body both the `AuthToken` schema.
-  - `AuthToken.uses` (int32, default 1), `AuthToken.expireTime` and
-    `AuthToken.newSessionExpireTime` (RFC 3339), `AuthToken.fieldMask`,
-    `AuthToken.bidiGenerateContentSetup` (a `BidiGenerateContentSetup`).
-  - `AuthToken.name`: "Output only. Identifier. The token itself." -- the
-    minted token is the `name` field of the response.
-  - `BidiGenerateContentSetup.model` is required and formatted `models/{model}`.
+  - `POST https://generativelanguage.googleapis.com/v1beta/auth_tokens`,
+    key in the `x-goog-api-key` header, never in the URL.
+  - Request fields `uses`, `expireTime`, `newSessionExpireTime` (RFC 3339),
+    and `liveConnectConstraints` (`model` formatted `models/{model}` plus a
+    Live connect `config`).
+  - The minted token is the `name` field of the response, and the browser
+    uses it as its Live API key against API version `v1beta` only.
 
-The security-critical detail also comes from that document: when `fieldMask` is
-empty and `bidiGenerateContentSetup` IS present, the effective session setup is
-taken *entirely* from this request and the setup the browser sends on connect is
-ignored. So we send the setup and omit `fieldMask`; a compromised client cannot
-repoint the token at another model or replace the interview instruction.
+The security-critical detail: the token is locked to the
+`liveConnectConstraints` sent here. Model, response modality, system
+instruction, and transcription are fixed server-side; a compromised client
+cannot repoint the token at another model or replace the interview
+instruction. `fieldMask` is deliberately absent so the constraint set below
+is authoritative rather than partially overridden.
 
 Nothing here logs or returns a transcript, a prompt, a response body, or the
 API key. `bounded_call` logs provider, duration, attempts, and outcome only.
@@ -54,12 +53,12 @@ from cloudpath_api.providers.base import (
 
 PROVIDER = ProviderName.GEMINI_LIVE.value
 
-AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1alpha/auth_tokens"
+AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
 
 # Two uses, not one: the browser may lose the WebSocket handshake on the first
 # try (flaky venue Wi-Fi during the demo). A second use lets it reconnect
-# without minting again, which would cost another interview-question budget
-# unit. `VoiceTokenResponse.max_uses` bounds this to 1-2.
+# without minting again, which would cost another voice-session budget unit.
+# `VoiceTokenResponse.max_uses` bounds this to 1-2.
 TOKEN_MAX_USES = 2
 
 # The browser must open the connection within this window, or the token is
@@ -95,26 +94,29 @@ class EphemeralVoiceToken:
 
 
 def _build_auth_token_request(settings: Settings, now: datetime) -> dict[str, Any]:
-    """Build the `AuthToken` request body.
+    """Build the `auth_tokens.create` request body.
 
-    `fieldMask` is deliberately absent: that is what makes the setup below
-    authoritative over whatever the browser sends on connect.
+    `fieldMask` is deliberately absent: that is what makes the
+    `liveConnectConstraints` below authoritative over whatever the browser
+    sends on connect.
     """
     return {
         "uses": TOKEN_MAX_USES,
         "expireTime": _rfc3339(now + SESSION_LIFETIME),
         "newSessionExpireTime": _rfc3339(now + NEW_SESSION_WINDOW),
-        "bidiGenerateContentSetup": {
+        "liveConnectConstraints": {
             "model": f"models/{settings.gemini_live_model}",
-            "generationConfig": {"responseModalities": ["AUDIO"]},
-            "systemInstruction": {
-                "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
+            "config": {
+                "responseModalities": ["AUDIO"],
+                "systemInstruction": {
+                    "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
+                },
+                # The profile step needs the interview as text. Transcription
+                # runs in the browser-to-Gemini session; CloudPath never
+                # receives, logs, or stores the audio or the transcript.
+                "inputAudioTranscription": {},
+                "outputAudioTranscription": {},
             },
-            # The profile step needs the interview as text. Transcription runs
-            # in the browser-to-Gemini session; CloudPath never receives, logs,
-            # or stores the audio or the transcript.
-            "inputAudioTranscription": {},
-            "outputAudioTranscription": {},
         },
     }
 
