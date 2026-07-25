@@ -23,14 +23,14 @@
     "check": "pnpm check:skills && pnpm check:setup && pnpm test",
     "dev": "node scripts/dev-product.mjs",
     "dev:api": "uv run --directory product/api uvicorn cloudpath_api.main:app --reload --port 8000",
-    "dev:web": "pnpm --dir product/web dev",
+    "dev:web": "pnpm --dir product/front dev",
     "api:install": "uv sync --directory product/api --extra dev",
     "api:test": "uv run --directory product/api pytest",
     "contracts:check": "uv run --directory product/api cloudpath-contracts --check",
-    "web:contracts:check": "pnpm --dir product/web contracts:check",
-    "web:typecheck": "pnpm --dir product/web typecheck",
-    "web:test": "pnpm --dir product/web test",
-    "web:build": "pnpm --dir product/web build",
-    "smoke": "pnpm --dir product/web smoke"
+    "web:contracts:check": "pnpm --dir product/front contracts:check",
+    "web:typecheck": "pnpm --dir product/front typecheck",
+    "web:test": "pnpm --dir product/front test",
+    "web:build": "pnpm --dir product/front build",
+    "smoke": "pnpm --dir product/front smoke"
   }
 }

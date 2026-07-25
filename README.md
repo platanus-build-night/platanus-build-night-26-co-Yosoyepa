@@ -59,34 +59,58 @@ Navegador
                  └─ contratos y catálogo local: recuperación sin bloqueo
 ```
 
-- `product/web`: experiencia juzgada y estado de sesión.
+- `product/front`: frontend completo desplegado en Vercel, experiencia juzgada
+  y estado de sesión.
 - `product/api`: límites de seguridad, proveedores y endpoints FastAPI.
 - `product/contracts`: esquemas JSON, blueprint, catálogo y fixtures.
 - `Web-Prototype`: diseño fuente, logo, pantallas y motion assets.
 - `.hackathon`: brief, rúbrica, decisiones, demo y recibos de verificación.
 
-## Ejecución local
+El contenido de `product/front` es el espejo reproducible del
+[frontend desplegado](https://github.com/Yosoyepa/cloudpath-front/tree/41c77828c5d068638bb129c1c87f5eb5a1667754)
+en el commit `41c7782`.
 
-Requiere Node 20+, pnpm 10.13.1, Python 3.12+ y `uv`.
+## Inicio del proyecto
+
+Requiere Node 24+, pnpm 10.13.1, Python 3.12+ y `uv`.
+
+Instala las dependencias del control plane, el frontend y la API:
 
 ```bash
 corepack enable
 pnpm install
+pnpm --dir product/front install
 pnpm api:install
+```
+
+Prepara la configuración local:
+
+```bash
+cp .env.example .env
+cp product/front/.env.example product/front/.env.local
+```
+
+Los valores incluidos permiten ejecutar el recorrido determinista sin
+credenciales externas. Para iniciar la API y el frontend juntos:
+
+```bash
 pnpm dev
 ```
 
 - Frontend: `http://localhost:5173`
 - API: `http://localhost:8000/api/health`
 
-Para recorrer la demo sin llamadas externas:
+También se pueden iniciar por separado:
 
-```text
-CLOUDPATH_DEMO_MODE=true
+```bash
+pnpm dev:api
+pnpm dev:web
 ```
 
-Copia `.env.example` como `.env` únicamente en tu máquina. Nunca publiques ese
-archivo.
+`product/front/.env.local` debe apuntar a la API mediante
+`VITE_API_BASE_URL=http://localhost:8000`. Para forzar el recorrido sin llamadas
+externas, usa `CLOUDPATH_DEMO_MODE=true` en el `.env` de la raíz. Nunca publiques
+ninguno de estos archivos.
 
 ## Despliegue
 
@@ -115,7 +139,7 @@ No se debe definir `PORT`; Railway lo inyecta.
 
 ### Frontend — Vercel
 
-Configura `product/web` como directorio raíz y:
+Configura `product/front` como directorio raíz y:
 
 ```text
 VITE_API_BASE_URL=https://<api>.up.railway.app
