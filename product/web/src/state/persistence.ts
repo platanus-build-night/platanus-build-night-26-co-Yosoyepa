@@ -16,6 +16,13 @@ function isPersistedSession(value: unknown): value is PersistedSession {
   if (!Array.isArray(value.attempts)) {
     return false;
   }
+  if (
+    value.lastAdaptation !== undefined &&
+    value.lastAdaptation !== null &&
+    !isRecord(value.lastAdaptation)
+  ) {
+    return false;
+  }
   if (value.profile !== null && !isRecord(value.profile)) {
     return false;
   }
@@ -39,6 +46,7 @@ export function toPersistedSession(state: SessionState): PersistedSession {
     profile: state.profile,
     route: state.route,
     attempts: state.attempts,
+    lastAdaptation: state.lastAdaptation,
   };
 }
 

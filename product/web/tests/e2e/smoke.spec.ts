@@ -100,7 +100,7 @@ async function runJudgedPath(browser: Browser, run: number) {
     ).toBeVisible();
 
     await page
-      .getByRole("link", { name: /Continuar con IAM/i })
+      .getByRole("link", { name: /Continuar con .*IAM/i })
       .click();
     await expect(
       page.getByRole("heading", {

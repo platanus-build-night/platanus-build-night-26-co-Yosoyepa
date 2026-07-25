@@ -10,7 +10,7 @@ export default defineConfig({
     timeout: 8_000,
   },
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL: "http://localhost:15173",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
@@ -26,20 +26,25 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "uv run --directory ../api uvicorn cloudpath_api.main:app --host 127.0.0.1 --port 8000",
-      url: "http://127.0.0.1:8000/api/health",
-      reuseExistingServer: true,
+        "uv run --directory ../api uvicorn cloudpath_api.main:app --host 127.0.0.1 --port 18000",
+      url: "http://127.0.0.1:18000/api/health",
+      reuseExistingServer: false,
       timeout: 30_000,
       env: {
         ...process.env,
         CLOUDPATH_DEMO_MODE: "true",
+        CLOUDPATH_ALLOWED_ORIGINS: '["http://localhost:15173"]',
       },
     },
     {
-      command: "pnpm dev",
-      url: "http://localhost:5173",
-      reuseExistingServer: true,
+      command: "pnpm exec vite --port 15173",
+      url: "http://localhost:15173",
+      reuseExistingServer: false,
       timeout: 30_000,
+      env: {
+        ...process.env,
+        VITE_API_BASE_URL: "http://127.0.0.1:18000",
+      },
     },
   ],
 });

@@ -1,77 +1,153 @@
-# Agentic Dev Hackathon Setup
+# CloudPath
 
-A Windows-first, tool-portable control plane for shipping an end-to-end project
-in 12 hours with Codex or Claude Code.
+<p align="center">
+  <img src="./project-logo.png" alt="CloudPath" width="220" />
+</p>
 
-The bootstrap stays deliberately small, but it does not impose tomorrow's
-architecture. A ten-minute intake scans the brief and repository, discovers
-capabilities as inert metadata, generates competing workflow/architecture/team
-hypotheses, scores them, and emits the evidence needed for a discriminator
-decision.
+**Tu copiloto de voz para construir una ruta personalizada hacia AWS Cloud
+Practitioner.**
 
-## Five-minute start
+CloudPath entrevista al estudiante por voz, identifica su disponibilidad,
+preferencias y brechas, y genera un mapa visual de aprendizaje. Después de cada
+microlección y evaluación, la ruta se recalibra de forma visible y explica por
+qué cambió usando fuentes oficiales de AWS.
 
-```powershell
-corepack enable
-pnpm install
-pnpm env:doctor
-pnpm run setup
-pnpm intake
-pnpm status
-```
+Proyecto de [Juan Carlos Andrade Unigarro](https://github.com/Yosoyepa) para
+**Platanus Build Night 2026 — Bogotá @ Buk**.
 
-Then ask either agent:
+## Recorrido de la demo
+
+1. El mentor inicia una entrevista de voz en tiempo real con Gemini Live.
+2. CloudPath convierte las respuestas en un perfil y una ruta de 6–10 nodos.
+3. El estudiante abre una microlección de fundamentos IAM.
+4. Responde incorrectamente una pregunta con confianza alta.
+5. La ruta inserta una intervención `IAM vs KMS`, explica la confusión y muestra
+   una fuente oficial de AWS.
+
+Si un proveedor externo falla, el mismo recorrido continúa con entrevista por
+texto, perfil precargado, catálogo AWS curado y adaptación determinista.
+
+## Requisitos juzgados y evidencia
+
+| Requisito | Implementación y evidencia |
+| --- | --- |
+| Side project open source desplegado | Licencia [MIT](LICENSE), historial completo y configuración reproducible de Vercel/Railway |
+| Demo de dos minutos | Guion, checkpoints y recuperación en [.hackathon/DEMO.md](.hackathon/DEMO.md) |
+| Entrevista de voz en tiempo real | Gemini Live con token efímero, consentimiento de micrófono y fallback escrito |
+| Ruta personalizada Cloud Practitioner | Mapa React Flow generado desde el perfil y contratos versionados |
+| Microlección y evaluación | Flujo IAM, pregunta evaluada e intento persistido en la sesión local |
+| Adaptación visible y explicable | Inserción animada `IAM vs KMS`, motivo, operaciones y nueva versión de ruta |
+| Fuentes AWS oficiales actuales | Referencias visibles del catálogo AWS y frontera MCP de solo lectura |
+| Experiencia visual impactante | Sistema CloudPath, prototipo completo y motion assets en [Web-Prototype](Web-Prototype/) |
+
+El mapa completo requisito → aceptación → estado está en
+[.hackathon/RUBRIC.md](.hackathon/RUBRIC.md). El brief original y las decisiones
+de alcance están en [.hackathon/BRIEF.md](.hackathon/BRIEF.md) y
+[.hackathon/CAPABILITY_PLAN.md](.hackathon/CAPABILITY_PLAN.md).
+
+## Arquitectura
 
 ```text
-Use the hackathon intake and orchestration skills. Review the generated
-capability hypotheses, challenge their evidence, record the discriminator
-decision, and propose the smallest end-to-end slice.
+Navegador
+  └─ Vite + React + TypeScript + Tailwind + React Flow + Motion
+       ├─ estado y fallback determinista local
+       └─ HTTPS /api
+            └─ FastAPI en Railway
+                 ├─ Gemini Live: entrevista por voz
+                 ├─ Claude → MiniMax: perfil, ruta y pedagogía
+                 ├─ AWS Knowledge MCP: fuentes oficiales read-only
+                 └─ contratos y catálogo local: recuperación sin bloqueo
 ```
 
-Codex invokes skills as `$hackathon-intake`, `$hackathon-orchestrate`,
-`$hackathon-verify`, and `$hackathon-demo`. Claude exposes their mirrored
-versions under `.claude/skills`.
+- `product/web`: experiencia juzgada y estado de sesión.
+- `product/api`: límites de seguridad, proveedores y endpoints FastAPI.
+- `product/contracts`: esquemas JSON, blueprint, catálogo y fixtures.
+- `Web-Prototype`: diseño fuente, logo, pantallas y motion assets.
+- `.hackathon`: brief, rúbrica, decisiones, demo y recibos de verificación.
 
-The generated architecture list is open: the discriminator can record a new
-challenger hypothesis when repository evidence disproves every initial option.
-No install, MCP connection, hook enablement, or repository script is executed
-by intake.
+## Ejecución local
 
-## What is included
+Requiere Node 20+, pnpm 10.13.1, Python 3.12+ y `uv`.
 
-- `AGENTS.md` plus a Windows-safe `CLAUDE.md` import.
-- Four portable core skills and risk-selected surface-specific agents.
-- A zero-runtime-dependency Node harness for intake, metadata discovery,
-  capability scoring, competing hypotheses, phase tracking, gates, decisions,
-  and verification receipts.
-- Context7 as the only default MCP, available for version-sensitive docs.
-- An optional MCP catalog for browser, GitHub, AWS, Figma, and database work.
-- Opt-in local hooks that prevent a final success claim without a fresh
-  verification receipt.
-- Conditional Spec Kit and AI-DLC hypotheses without installing either.
+```bash
+corepack enable
+pnpm install
+pnpm api:install
+pnpm dev
+```
 
-## Core commands
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:8000/api/health`
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm env:doctor` | Check required and optional local tools. |
-| `pnpm run setup` | Initialize shared hackathon artifacts without touching credentials. `pnpm setup` is a built-in pnpm command, so the `run` is required. |
-| `pnpm intake` | Interview, scan metadata, and generate capability hypotheses. |
-| `pnpm discover` | Refresh discovery after the repository changes. |
-| `pnpm hackathon decide --input <file>` | Record the winning architecture hypothesis and evidence. |
-| `pnpm hackathon gate scope` | Validate the brief before broad implementation. |
-| `pnpm verify -- <command>` | Run and bind a verification receipt to the current capability plan. |
-| `pnpm hackathon phase demo` | Move to demo only after the ship gate passes. |
-| `pnpm status` | Show phase, framework, selected tools, and receipts. |
-| `pnpm check` | Validate this setup repository itself. |
+Para recorrer la demo sin llamadas externas:
 
-## Operating model
+```text
+CLOUDPATH_DEMO_MODE=true
+```
 
-The lead agent is the judge and single integration owner. Specialists work from
-bounded contracts; parallel writes require separate ownership or worktrees.
-Every result is reviewed and rerun by the lead.
+Copia `.env.example` como `.env` únicamente en tu máquina. Nunca publiques ese
+archivo.
 
-See [the universal bootstrap](docs/UNIVERSAL_BOOTSTRAP.md),
-[the 12-hour playbook](docs/HACKATHON_PLAYBOOK.md), [the discriminator
-decision](docs/DISCRIMINATOR_DECISION.md), and
-[optional profiles](docs/OPTIONAL_PROFILES.md).
+## Despliegue
+
+Este repositorio de organización conserva el código y la evidencia para los
+jueces. Por la restricción de acceso indicada por Build Night, Vercel y Railway
+se conectan al
+[repositorio personal espejo](https://github.com/Yosoyepa/agentic-dev-hackathon-setup).
+
+### API — Railway
+
+El `Dockerfile` y `railway.json` de la raíz construyen `product/api`, incluyen
+`product/contracts`, escuchan en el `PORT` inyectado por Railway y comprueban
+`/api/health`. La opción **Root Directory** debe quedar vacía.
+
+Variables del servicio:
+
+```text
+CLOUDPATH_ENVIRONMENT=production
+CLOUDPATH_GEMINI_API_KEY=<secret>
+CLAUDE_API_KEY=<secret>
+MINI_MAX_API_KEY=<secret>
+CLOUDPATH_ALLOWED_ORIGINS=["https://<frontend>.vercel.app"]
+```
+
+No se debe definir `PORT`; Railway lo inyecta.
+
+### Frontend — Vercel
+
+Configura `product/web` como directorio raíz y:
+
+```text
+VITE_API_BASE_URL=https://<api>.up.railway.app
+```
+
+Ninguna clave de proveedor puede usar el prefijo `VITE_`.
+
+## Verificación
+
+```bash
+pnpm contracts:check
+pnpm api:test
+pnpm web:test
+pnpm web:typecheck
+pnpm web:build
+pnpm smoke
+pnpm check
+```
+
+Las ejecuciones aceptadas quedan ligadas al fingerprint del repositorio mediante
+`pnpm verify -- <comando>` y se registran en `.hackathon/state.json`.
+
+## Seguridad y límites del MVP
+
+- Sin login, pagos ni almacenamiento de audio.
+- Secretos exclusivamente en el backend.
+- CORS limitado al origen configurado.
+- Tokens de voz efímeros, de un solo uso y con cuotas de demo.
+- Timeouts, un reintento seguro y degradación determinista.
+- AWS Knowledge MCP en modo read-only.
+- Presupuesto externo limitado a USD 10.
+
+## Licencia
+
+[MIT](LICENSE)

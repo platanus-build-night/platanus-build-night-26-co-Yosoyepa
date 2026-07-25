@@ -357,6 +357,7 @@
     "source": {
       "enum": [
         "claude",
+        "minimax",
         "deterministic"
       ],
       "title": "Source",

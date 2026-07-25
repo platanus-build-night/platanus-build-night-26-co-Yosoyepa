@@ -8,23 +8,93 @@ credentials and no outbound calls.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from cloudpath_api.config import Settings
+from cloudpath_api.config import SessionBudget, Settings
 from cloudpath_api.deps import install_app_state
-from cloudpath_api.routes.adapt import router as adapt_router
+from cloudpath_api.models import ProviderState
+from cloudpath_api.providers.base import ProviderOutcome
+from cloudpath_api.providers.claude_adapt import (
+    AdaptationDraft,
+    InsertNodeDraft,
+    ReinforceNodeDraft,
+)
+from cloudpath_api.routes import adapt as adapt_route_module
 from cloudpath_api.routes.lesson import router as lesson_router
 from cloudpath_api.routes.profile import router as profile_router
-from cloudpath_api.store import load_demo_attempt
+from cloudpath_api.store import (
+    load_blueprint,
+    load_demo_attempt,
+    load_demo_profile,
+    load_demo_route,
+)
 
 
-def _client() -> TestClient:
+def _client(
+    settings: Settings | None = None,
+    claude_planner: Callable | None = None,
+    minimax_planner: Callable | None = None,
+) -> TestClient:
     app = FastAPI()
-    install_app_state(app, Settings(_env_file=None, demo_mode=True))
-    for router in (profile_router, lesson_router, adapt_router):
+    install_app_state(
+        app,
+        settings or Settings(_env_file=None, demo_mode=True),
+    )
+    for router in (profile_router, lesson_router, adapt_route_module.router):
         app.include_router(router, prefix="/api")
+    if claude_planner is not None:
+        app.dependency_overrides[
+            adapt_route_module.get_claude_adaptation_planner
+        ] = lambda: claude_planner
+    if minimax_planner is not None:
+        app.dependency_overrides[
+            adapt_route_module.get_minimax_adaptation_planner
+        ] = lambda: minimax_planner
     return TestClient(app)
+
+
+def _adapt_payload() -> dict:
+    route = load_demo_route()
+    return {
+        "profile": load_demo_profile().model_dump(mode="json", by_alias=True),
+        "routeVersion": route.route_version,
+        "nodeIds": [node.id for node in route.nodes],
+        "attempts": [
+            load_demo_attempt().model_dump(mode="json", by_alias=True)
+        ],
+    }
+
+
+def _draft() -> AdaptationDraft:
+    return AdaptationDraft(
+        diagnosis="Conviene reforzar identidad y cumplimiento.",
+        rationale="La evidencia muestra una confusión conceptual específica.",
+        operations=[
+            ReinforceNodeDraft(
+                type="reinforce_node",
+                node_id="security-iam-fundamentals",
+                mastery_delta=-10,
+            ),
+            InsertNodeDraft(
+                type="insert_node",
+                node_id="security-compliance-artifact",
+                after_node_id="security-iam-fundamentals",
+                preferred_format="text",
+            ),
+        ],
+    )
+
+
+def _outcome(value: AdaptationDraft | None) -> ProviderOutcome[AdaptationDraft]:
+    return ProviderOutcome(
+        value=value,
+        state=ProviderState.READY if value is not None else ProviderState.UNAVAILABLE,
+        duration_s=0.01,
+        attempts=1,
+    )
 
 
 def test_demo_path_returns_profile_lesson_and_intervention() -> None:
@@ -113,3 +183,139 @@ def test_attempt_outside_the_declared_route_is_rejected() -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "unknown_node_id"
+
+
+def test_claude_draft_is_hydrated_from_blueprint_and_catalog() -> None:
+    async def planner(*args):
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key=None,
+    )
+    response = _client(settings, planner).post(
+        "/api/adapt",
+        headers={"x-cloudpath-session": "adapt-session"},
+        json=_adapt_payload(),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "claude"
+    assert body["degraded"] is False
+    inserted = next(
+        operation
+        for operation in body["decision"]["operations"]
+        if operation["type"] == "insert_node"
+    )
+    canonical = next(
+        node
+        for node in load_blueprint().nodes
+        if node.id == "security-compliance-artifact"
+    )
+    assert inserted["node"]["title"] == canonical.title
+    assert inserted["node"]["durationMinutes"] == canonical.duration_minutes
+    assert inserted["node"]["mastery"] == 0
+    assert inserted["node"]["sourceRefs"]
+    assert body["decision"]["sourceRefs"]
+
+
+def test_invalid_claude_draft_falls_back_to_minimax() -> None:
+    calls: list[str] = []
+    invalid = _draft().model_copy(
+        update={
+            "operations": [
+                InsertNodeDraft(
+                    type="insert_node",
+                    node_id="security-iam-fundamentals",
+                    after_node_id="security-iam-fundamentals",
+                )
+            ]
+        }
+    )
+
+    async def claude_planner(*args):
+        calls.append("claude")
+        return _outcome(invalid)
+
+    async def minimax_planner(*args):
+        calls.append("minimax")
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key="test-only-not-a-real-key",
+    )
+    body = _client(settings, claude_planner, minimax_planner).post(
+        "/api/adapt",
+        headers={"x-cloudpath-session": "adapt-session"},
+        json=_adapt_payload(),
+    ).json()
+
+    assert calls == ["claude", "minimax"]
+    assert body["source"] == "minimax"
+    assert body["degraded"] is False
+
+
+def test_exhausted_adaptation_budget_returns_deterministic_200() -> None:
+    calls = 0
+
+    async def planner(*args):
+        nonlocal calls
+        calls += 1
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key="test-only-not-a-real-key",
+        budget=SessionBudget(max_claude_calls=0),
+    )
+    response = _client(settings, planner, planner).post(
+        "/api/adapt",
+        headers={"x-cloudpath-session": "adapt-session"},
+        json=_adapt_payload(),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "deterministic"
+    assert response.json()["degraded"] is True
+    assert calls == 0
+
+
+def test_live_provider_can_adapt_when_fixed_fallback_node_already_exists() -> None:
+    async def planner(*args):
+        return _outcome(
+            AdaptationDraft(
+                diagnosis="El nodo ya existe y solo necesita refuerzo.",
+                rationale="La adaptación evita insertar contenido duplicado.",
+                operations=[
+                    ReinforceNodeDraft(
+                        type="reinforce_node",
+                        node_id="security-iam-fundamentals",
+                        mastery_delta=-8,
+                    )
+                ],
+            )
+        )
+
+    payload = _adapt_payload()
+    payload["nodeIds"].append("security-iam-vs-kms")
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+    )
+    response = _client(settings, planner).post(
+        "/api/adapt",
+        headers={"x-cloudpath-session": "adapt-existing-session"},
+        json=payload,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "claude"

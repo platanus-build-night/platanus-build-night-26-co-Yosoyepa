@@ -49,6 +49,7 @@ export interface PersistedSession {
   profile: LearnerProfile | null;
   route: RouteState | null;
   attempts: Attempt[];
+  lastAdaptation?: AppliedAdaptation | null;
 }
 
 export type SessionAction =

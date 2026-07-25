@@ -1,56 +1,277 @@
-"""Deterministic route adaptation.
-
-The browser applies the immediate matrix outcome locally in under 300 ms; this
-service is the backend's reproducible answer for the same attempt, built from
-the checked-in adaptation matrix alone. It uses the *last* attempt in the
-request (the one the learner just made), proposes the curated `IAM vs KMS`
-intervention for the judged high-confidence-wrong case, and passes the result
-through the same `validate_decision` gate a cloud proposal would face, so the
-deterministic and Claude paths share one definition of an allowed patch.
-
-Stateless by construction: it reads curated data and the request body only, so
-repeating a request always yields the same response.
-"""
+"""Provider-enriched route adaptation with canonical server hydration."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
 from cloudpath_api.adaptation import (
+    AdaptationRejected,
+    RejectionCode,
     apply_matrix,
     deterministic_decision,
     validate_decision,
 )
-from cloudpath_api.models import AdaptRequest, AdaptResponse
+from cloudpath_api.config import Settings
+from cloudpath_api.models import (
+    AdaptationDecision,
+    AdaptationOperation,
+    AdaptRequest,
+    AdaptResponse,
+    InsertNodeOperation,
+    LearningFormat,
+    LearningNode,
+    NodeStatus,
+    ProviderName,
+    ReinforceNodeOperation,
+    SourceRef,
+)
+from cloudpath_api.providers.base import ProviderOutcome
+from cloudpath_api.providers.claude_adapt import (
+    AdaptationDraft,
+    InsertNodeDraft,
+    ReinforceNodeDraft,
+    generate_claude_adaptation,
+)
+from cloudpath_api.providers.minimax_adapt import generate_minimax_adaptation
 from cloudpath_api.store import (
+    Blueprint,
+    SourceCatalog,
     load_adaptation_matrix,
+    load_blueprint,
     load_intervention_node,
     load_source_catalog,
 )
 
+AdaptationPlanner = Callable[
+    [Settings, AdaptRequest, Blueprint, SourceCatalog],
+    Awaitable[ProviderOutcome[AdaptationDraft]],
+]
+ProviderAllowance = Callable[[], bool]
 
-def build_adapt_response(request: AdaptRequest) -> AdaptResponse:
-    """Build and gate the deterministic adaptation for the last attempt.
 
-    Raises `AdaptationRejected` (from `validate_decision`) when the request is
-    incoherent — for example an attempt on a node that is not part of the route
-    the caller declared. The route translates that into a structured 422; it is
-    never retried or papered over, because the demo path sends coherent
-    requests and anything else is a client bug worth surfacing.
-    """
+def _deny_provider() -> bool:
+    return False
+
+
+def _source_refs(
+    node_ids: list[str],
+    catalog: SourceCatalog,
+) -> list[SourceRef]:
+    refs: list[SourceRef] = []
+    seen: set[str] = set()
+    for node_id in node_ids:
+        for ref in catalog.for_node(node_id):
+            url = str(ref.url)
+            if url in seen:
+                continue
+            seen.add(url)
+            refs.append(ref)
+            if len(refs) == 5:
+                return refs
+    return refs
+
+
+def _format_for(
+    requested: LearningFormat | None,
+    candidate_formats: list[LearningFormat],
+    profile_formats: list[LearningFormat],
+) -> LearningFormat:
+    if requested is not None:
+        if requested not in candidate_formats:
+            raise ValueError("provider selected an unsupported canonical format")
+        return requested
+    return next(
+        (
+            preferred
+            for preferred in profile_formats
+            if preferred in candidate_formats
+        ),
+        candidate_formats[0],
+    )
+
+
+def _hydrate_provider_draft(
+    draft: AdaptationDraft,
+    request: AdaptRequest,
+    blueprint: Blueprint,
+    catalog: SourceCatalog,
+) -> AdaptationDecision:
+    """Convert private ID-only operations into public canonical operations."""
+    route_ids = set(request.node_ids)
+    candidates = {node.id: node for node in blueprint.nodes}
+    operations: list[AdaptationOperation] = []
+    evidence_node_ids = [request.attempts[-1].node_id]
+
+    for operation in draft.operations:
+        if isinstance(operation, ReinforceNodeDraft):
+            operations.append(
+                ReinforceNodeOperation(
+                    type="reinforce_node",
+                    node_id=operation.node_id,
+                    mastery_delta=operation.mastery_delta,
+                )
+            )
+            evidence_node_ids.append(operation.node_id)
+            continue
+
+        if not isinstance(operation, InsertNodeDraft):
+            raise ValueError("provider returned an unsupported operation")
+        candidate = candidates.get(operation.node_id)
+        if candidate is None:
+            raise ValueError("provider selected a node outside the blueprint")
+        if candidate.id in route_ids:
+            raise ValueError("provider tried to insert an existing route node")
+        if operation.after_node_id not in route_ids:
+            raise ValueError("provider selected an unknown insertion anchor")
+        if not set(candidate.prerequisites).issubset(route_ids):
+            raise ValueError("inserted canonical prerequisites are not in the route")
+
+        node = LearningNode(
+            id=candidate.id,
+            domain=candidate.domain,
+            title=candidate.title,
+            format=_format_for(
+                operation.preferred_format,
+                candidate.formats,
+                request.profile.preferred_formats,
+            ),
+            duration_minutes=candidate.duration_minutes,
+            mastery=0,
+            status=NodeStatus.AVAILABLE,
+            prerequisites=list(candidate.prerequisites),
+            source_refs=catalog.for_node(candidate.id),
+        )
+        operations.append(
+            InsertNodeOperation(
+                type="insert_node",
+                node=node,
+                after_node_id=operation.after_node_id,
+            )
+        )
+        evidence_node_ids.append(candidate.id)
+
+    decision = AdaptationDecision(
+        request_route_version=request.route_version,
+        diagnosis=draft.diagnosis,
+        rationale=draft.rationale,
+        operations=operations,
+        source_refs=_source_refs(evidence_node_ids, catalog),
+    )
+    return validate_decision(
+        decision,
+        request_route_version=request.route_version,
+        known_node_ids=request.node_ids,
+    )
+
+
+def _validate_request(
+    request: AdaptRequest,
+    blueprint: Blueprint,
+) -> None:
+    """Reject non-canonical route claims before spending provider budget."""
+    blueprint_ids = {node.id for node in blueprint.nodes}
+    unknown_route_ids = set(request.node_ids) - blueprint_ids
+    if unknown_route_ids:
+        unknown = sorted(unknown_route_ids)[0]
+        raise AdaptationRejected(
+            RejectionCode.UNKNOWN_NODE_ID,
+            f"route contains node outside canonical blueprint: {unknown!r}",
+        )
+    attempt_node_id = request.attempts[-1].node_id
+    if attempt_node_id not in request.node_ids:
+        raise AdaptationRejected(
+            RejectionCode.UNKNOWN_NODE_ID,
+            f"latest attempt references unknown route node: {attempt_node_id!r}",
+        )
+
+
+def _deterministic_response(
+    request: AdaptRequest,
+    blueprint: Blueprint,
+    catalog: SourceCatalog,
+) -> AdaptResponse:
+    """Build the offline answer and use IAM correction only when route-safe."""
+    _validate_request(request, blueprint)
+
     attempt = request.attempts[-1]
     outcome = apply_matrix(attempt, load_adaptation_matrix())
-    intervention_node = load_intervention_node()
-
+    intervention = load_intervention_node()
+    can_use_intervention = set(intervention.prerequisites).issubset(
+        request.node_ids
+    )
     decision = deterministic_decision(
         attempt,
         route_version=request.route_version,
         outcome=outcome,
-        intervention_node=intervention_node,
+        intervention_node=intervention if can_use_intervention else None,
         after_node_id=attempt.node_id,
-        source_refs=load_source_catalog().for_node(intervention_node.id),
+        source_refs=(
+            catalog.for_node(intervention.id)
+            if can_use_intervention
+            else catalog.for_node(attempt.node_id)
+        ),
     )
     validate_decision(
         decision,
         request_route_version=request.route_version,
         known_node_ids=request.node_ids,
     )
-    return AdaptResponse(decision=decision, degraded=True, source="deterministic")
+    return AdaptResponse(
+        decision=decision,
+        degraded=True,
+        source="deterministic",
+    )
+
+
+async def build_adapt_response(
+    request: AdaptRequest,
+    *,
+    settings: Settings,
+    allow_provider: ProviderAllowance = _deny_provider,
+    claude_planner: AdaptationPlanner = generate_claude_adaptation,
+    minimax_planner: AdaptationPlanner = generate_minimax_adaptation,
+) -> AdaptResponse:
+    """Return the first valid cloud draft or the validated local fallback."""
+    blueprint = load_blueprint()
+    catalog = load_source_catalog()
+    _validate_request(request, blueprint)
+
+    if settings.claude_configured and allow_provider():
+        outcome = await claude_planner(settings, request, blueprint, catalog)
+        if outcome.value is not None:
+            try:
+                decision = _hydrate_provider_draft(
+                    outcome.value,
+                    request,
+                    blueprint,
+                    catalog,
+                )
+            except (AdaptationRejected, ValueError):
+                pass
+            else:
+                return AdaptResponse(
+                    decision=decision,
+                    degraded=False,
+                    source=ProviderName.CLAUDE.value,
+                )
+
+    if settings.minimax_configured and allow_provider():
+        outcome = await minimax_planner(settings, request, blueprint, catalog)
+        if outcome.value is not None:
+            try:
+                decision = _hydrate_provider_draft(
+                    outcome.value,
+                    request,
+                    blueprint,
+                    catalog,
+                )
+            except (AdaptationRejected, ValueError):
+                pass
+            else:
+                return AdaptResponse(
+                    decision=decision,
+                    degraded=False,
+                    source=ProviderName.MINIMAX.value,
+                )
+
+    return _deterministic_response(request, blueprint, catalog)

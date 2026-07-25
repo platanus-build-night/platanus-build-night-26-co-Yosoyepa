@@ -70,6 +70,7 @@ export function sessionReducer(
         profile: action.payload.profile,
         route: action.payload.route,
         attempts: action.payload.attempts,
+        lastAdaptation: action.payload.lastAdaptation ?? null,
       };
     case "session/reset":
       return initialSessionState;

@@ -270,7 +270,7 @@ class AdaptRequest(Contract):
 class AdaptResponse(Contract):
     decision: AdaptationDecision
     degraded: bool
-    source: Literal["claude", "deterministic"]
+    source: Literal["claude", "minimax", "deterministic"]
 
 
 class ProviderStatus(Contract):

@@ -1,0 +1,5 @@
+{
+  "project-name": "CloudPath",
+  "project-oneliner": "Tu copiloto de voz para construir una ruta personalizada hacia AWS Cloud Practitioner.",
+  "project-description": "CloudPath entrevista al estudiante por voz, detecta sus preferencias y brechas, genera un mapa visual de aprendizaje y lo recalibra después de cada microlección y evaluación con una explicación visible y fuentes oficiales de AWS."
+}

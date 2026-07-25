@@ -14,4 +14,4 @@ COPY product/api ./product/api
 COPY product/contracts ./product/contracts
 RUN uv sync --directory product/api --frozen --no-dev
 
-CMD ["sh", "-c", "uv run --directory product/api --frozen --no-sync uvicorn cloudpath_api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "exec uv run --directory product/api --frozen --no-sync uvicorn cloudpath_api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

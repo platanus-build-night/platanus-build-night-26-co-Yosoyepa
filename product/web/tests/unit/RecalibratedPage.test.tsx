@@ -66,6 +66,8 @@ function PageHarness() {
 
 describe("RecalibratedPage", () => {
   beforeEach(() => {
+    runtime.adapt.mockReset();
+    runtime.dispatch.mockReset();
     runtime.state = buildState("2026-07-24T15:12:04.001Z");
     runtime.dispatch.mockImplementation((action: SessionAction) => {
       runtime.state = sessionReducer(runtime.state as SessionState, action);
@@ -158,6 +160,88 @@ describe("RecalibratedPage", () => {
     expect(
       screen.queryByRole("link", { name: /iniciar práctica guiada/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("falls back against the attempted node when a personalized route has no IAM node", async () => {
+    const routeWithoutIam = {
+      ...demoRoute,
+      nodes: demoRoute.nodes.filter(
+        (node) => !node.id.startsWith("security-iam"),
+      ),
+      activeNodeId: "cloud-deployment-models",
+    } as RouteState;
+    runtime.state = {
+      ...buildState("2026-07-24T15:12:04.004Z"),
+      route: routeWithoutIam,
+      attempts: [
+        {
+          ...demoAttempt,
+          nodeId: "cloud-deployment-models",
+          answer: "Respuesta incorrecta",
+        },
+      ],
+      localSignal: null,
+    } satisfies SessionState;
+    runtime.adapt.mockRejectedValueOnce(new TypeError("offline"));
+
+    render(<PageHarness />);
+
+    await waitFor(
+      () =>
+        expect(runtime.dispatch).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "adaptation/applied" }),
+        ),
+      { timeout: 1_500 },
+    );
+    const applied = (runtime.state as SessionState).lastAdaptation;
+    expect(applied?.routeAfter.routeVersion).toBe(2);
+    expect(applied?.decision.operations).toEqual([
+      expect.objectContaining({
+        type: "reinforce_node",
+        nodeId: "cloud-deployment-models",
+      }),
+    ]);
+    expect(
+      applied?.routeAfter.nodes.some((node) => node.id === "security-iam-vs-kms"),
+    ).toBe(false);
+  });
+
+  it("does not request another adaptation when the processed result was restored", () => {
+    const state = buildState("2026-07-24T15:12:04.005Z");
+    runtime.state = {
+      ...state,
+      route: {
+        ...demoRoute,
+        routeVersion: 2,
+      },
+      lastAdaptation: {
+        decision: {
+          requestRouteVersion: 1,
+          diagnosis: "Intento ya procesado.",
+          rationale: "La ruta restaurada ya contiene este ajuste.",
+          operations: [
+            {
+              type: "reinforce_node",
+              nodeId: demoAttempt.nodeId,
+              masteryDelta: -15,
+            },
+          ],
+        },
+        routeBefore: demoRoute,
+        routeAfter: {
+          ...demoRoute,
+          routeVersion: 2,
+        },
+        source: "minimax",
+        degraded: false,
+      },
+    } satisfies SessionState;
+
+    render(<PageHarness />);
+
+    expect(screen.getByText("Intento ya procesado.")).toBeVisible();
+    expect(screen.getByText("Proveedor: MiniMax")).toBeVisible();
+    expect(runtime.adapt).not.toHaveBeenCalled();
   });
 
   it("renders a provider adaptation using the attempted and inserted node metadata", async () => {

@@ -7,9 +7,14 @@ import type {
   AdaptRequest,
   AdaptResponse,
   Attempt,
+  LearnerProfile,
   RouteState,
   SourceRef,
 } from "../contracts/generated/contracts";
+import {
+  evaluateAttempt,
+  toLocalSignal,
+} from "../features/assessment/evaluateAttempt";
 import { applyAdaptation } from "../features/route/applyAdaptation";
 import { createFallbackDecision } from "../features/route/createFallbackDecision";
 import { useSession } from "../state/SessionProvider";
@@ -20,10 +25,27 @@ type AdaptationResult = AdaptResponse & {
   failedOnline?: boolean;
 };
 
+const providerLabels: Record<AdaptResponse["source"], string> = {
+  claude: "Claude",
+  minimax: "MiniMax",
+  deterministic: "Motor local verificado",
+};
+
 const pendingAdaptations = new Map<string, Promise<AdaptationResult>>();
 
-function adaptationKey(route: RouteState, attempt: Attempt): string {
-  return `${route.routeVersion}:${attempt.nodeId}:${attempt.createdAt}`;
+function adaptationKey(
+  profile: LearnerProfile,
+  route: RouteState,
+  attempt: Attempt,
+): string {
+  return JSON.stringify({
+    goal: profile.goal,
+    experienceLevel: profile.experienceLevel,
+    preferredFormats: profile.preferredFormats,
+    routeVersion: route.routeVersion,
+    nodeIds: route.nodes.map((node) => node.id),
+    attempt,
+  });
 }
 
 function requestAdaptation(
@@ -32,7 +54,7 @@ function requestAdaptation(
   attempt: Attempt,
   localSignal: LocalSignal | null,
 ): Promise<AdaptationResult> {
-  const key = adaptationKey(route, attempt);
+  const key = adaptationKey(profile, route, attempt);
   const existing = pendingAdaptations.get(key);
   if (existing) {
     return existing;
@@ -50,7 +72,11 @@ function requestAdaptation(
       (): AdaptationResult => ({
         decision: createFallbackDecision(
           route.routeVersion,
-          localSignal ?? undefined,
+          localSignal ??
+            toLocalSignal(
+              attempt.nodeId,
+              evaluateAttempt(attempt.correct, attempt.confidence),
+            ),
         ),
         degraded: true,
         source: "deterministic",
@@ -59,6 +85,12 @@ function requestAdaptation(
     );
 
   pendingAdaptations.set(key, request);
+  const clear = () => {
+    if (pendingAdaptations.get(key) === request) {
+      pendingAdaptations.delete(key);
+    }
+  };
+  void request.then(clear, clear);
   return request;
 }
 
@@ -187,8 +219,7 @@ export default function RecalibratedPage() {
   const adjustedNode = applied?.routeAfter.nodes.find(
     (node) => node.id === latestAttempt.nodeId,
   );
-  const providerLabel =
-    applied?.source === "claude" ? "Claude" : "Motor local verificado";
+  const providerLabel = applied ? providerLabels[applied.source] : null;
 
   const keepPreviousRoute = () => {
     if (!applied) {

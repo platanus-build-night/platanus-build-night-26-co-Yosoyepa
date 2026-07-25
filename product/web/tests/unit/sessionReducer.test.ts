@@ -160,4 +160,38 @@ describe("sessionReducer", () => {
 
     expect(next.lastAdaptation).toBeNull();
   });
+
+  it("restores the applied adaptation marker with the persisted route", () => {
+    const routeAfter = {
+      ...demoRoute,
+      routeVersion: demoRoute.routeVersion + 1,
+    } as RouteState;
+    const decision: AdaptationDecision = {
+      requestRouteVersion: demoRoute.routeVersion,
+      diagnosis: "Refuerzo ya procesado.",
+      rationale: "No se debe procesar dos veces el mismo intento.",
+      operations: [],
+    };
+    const lastAdaptation = {
+      decision,
+      routeBefore: demoRoute,
+      routeAfter,
+      degraded: true,
+      source: "deterministic" as const,
+    };
+
+    const next = sessionReducer(initialSessionState, {
+      type: "session/restored",
+      payload: {
+        schemaVersion: 1,
+        profile: demoProfile,
+        route: routeAfter,
+        attempts: [],
+        lastAdaptation,
+      },
+    });
+
+    expect(next.lastAdaptation).toEqual(lastAdaptation);
+    expect(next.route?.routeVersion).toBe(routeAfter.routeVersion);
+  });
 });

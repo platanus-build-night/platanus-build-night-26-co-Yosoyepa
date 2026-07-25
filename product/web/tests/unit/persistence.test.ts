@@ -9,7 +9,33 @@ import {
   STORAGE_KEY,
   toPersistedSession,
 } from "../../src/state/persistence";
-import { initialSessionState } from "../../src/state/sessionTypes";
+import {
+  initialSessionState,
+  type AppliedAdaptation,
+} from "../../src/state/sessionTypes";
+
+const demoRoute = demoRouteJson as RouteState;
+const appliedAdaptation: AppliedAdaptation = {
+  decision: {
+    requestRouteVersion: demoRoute.routeVersion,
+    diagnosis: "La evidencia requiere un refuerzo.",
+    rationale: "Se conserva la adaptación para no repetir el mismo intento.",
+    operations: [
+      {
+        type: "reinforce_node",
+        nodeId: demoRoute.nodes[0].id,
+        masteryDelta: -8,
+      },
+    ],
+  },
+  routeBefore: demoRoute,
+  routeAfter: {
+    ...demoRoute,
+    routeVersion: demoRoute.routeVersion + 1,
+  },
+  source: "deterministic",
+  degraded: true,
+};
 
 describe("session persistence", () => {
   it("omits transcript and provider state", () => {
@@ -42,6 +68,18 @@ describe("session persistence", () => {
     };
 
     expect(readPersistedSession(storage)).toBeNull();
+  });
+
+  it("persists the applied adaptation so refresh cannot consume the attempt twice", () => {
+    const persisted = toPersistedSession({
+      ...initialSessionState,
+      profile: demoProfileJson as LearnerProfile,
+      route: appliedAdaptation.routeAfter,
+      attempts: [],
+      lastAdaptation: appliedAdaptation,
+    });
+
+    expect(persisted.lastAdaptation).toEqual(appliedAdaptation);
   });
 
   it("restores a version-one snapshot", () => {

@@ -139,7 +139,7 @@ export type Sourcerefs1 =
   | [SourceRef, SourceRef, SourceRef, SourceRef]
   | [SourceRef, SourceRef, SourceRef, SourceRef, SourceRef];
 export type Degraded = boolean;
-export type Source = "claude" | "deterministic";
+export type Source = "claude" | "minimax" | "deterministic";
 
 export interface AdaptResponse {
   decision: AdaptationDecision;

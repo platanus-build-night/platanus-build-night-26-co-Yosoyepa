@@ -46,7 +46,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     writePersistedSession(window.localStorage, state);
-  }, [state.profile, state.route, state.attempts]);
+  }, [state.profile, state.route, state.attempts, state.lastAdaptation]);
 
   const value = useMemo<SessionContextValue>(
     () => ({
