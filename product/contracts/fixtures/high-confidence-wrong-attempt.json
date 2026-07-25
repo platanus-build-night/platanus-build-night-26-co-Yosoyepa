@@ -1,6 +1,6 @@
 {
   "nodeId": "security-iam-fundamentals",
-  "answer": "Aplicaría una política de IAM al bucket para que los archivos queden cifrados y nadie externo pueda leerlos",
+  "answer": "Cifrar el bucket con una clave administrada en AWS KMS",
   "correct": false,
   "confidence": "high",
   "responseTimeMs": 4200,
