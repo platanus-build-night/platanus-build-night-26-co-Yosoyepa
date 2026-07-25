@@ -178,13 +178,17 @@ export default function RecalibratedPage() {
     return <Navigate replace to="/route" />;
   }
 
-  const isJudgedMisconception =
-    latestAttempt.nodeId === "security-iam-fundamentals" &&
-    !latestAttempt.correct &&
-    latestAttempt.confidence === "high";
+  const attemptedNode =
+    applied?.routeBefore.nodes.find(
+      (node) => node.id === latestAttempt.nodeId,
+    ) ??
+    state.route.nodes.find((node) => node.id === latestAttempt.nodeId);
+  const attemptedTitle = attemptedNode?.title ?? latestAttempt.nodeId;
   const adjustedNode = applied?.routeAfter.nodes.find(
     (node) => node.id === latestAttempt.nodeId,
   );
+  const providerLabel =
+    applied?.source === "claude" ? "Claude" : "Motor local verificado";
 
   const keepPreviousRoute = () => {
     if (!applied) {
@@ -205,24 +209,26 @@ export default function RecalibratedPage() {
             : "confianza baja"}
         </span>
         <h1 id="recalibrated-title">
-          {isJudgedMisconception
-            ? "No fallaste la ruta."
-            : latestAttempt.correct
-              ? "Confirmaste el concepto."
-              : "Detectamos una duda útil."}
-          <span>
-            {isJudgedMisconception
-              ? " La ruta aprendió de ti."
-              : " El camino cambió contigo."}
-          </span>
+          {latestAttempt.correct
+            ? "Confirmaste tu dominio en"
+            : "Detectamos una señal en"}
+          <span> {attemptedTitle}.</span>
         </h1>
-        <p>
-          {isJudgedMisconception
-            ? "Confundiste control de acceso con cifrado. Insertamos una comparación corta entre IAM y KMS antes de que el concepto se convierta en una laguna."
-            : latestAttempt.correct
-              ? "Tu respuesta fue correcta. Actualizamos el dominio de este paso y conservamos la siguiente parte de la ruta."
-              : "Tu nivel de confianza indicó que conviene reforzar este paso antes de continuar."}
-        </p>
+        {applied ? (
+          <>
+            <p>
+              <strong>Diagnóstico:</strong> {applied.decision.diagnosis}
+            </p>
+            <p>
+              <strong>Decisión:</strong> {applied.decision.rationale}
+            </p>
+          </>
+        ) : (
+          <p>
+            Estamos recalculando el siguiente paso a partir de tu respuesta y
+            nivel de confianza.
+          </p>
+        )}
       </header>
 
       {state.localSignal ? (
@@ -257,6 +263,7 @@ export default function RecalibratedPage() {
               {applied?.degraded ? "Modo respaldo" : "Diagnóstico personalizado"}
             </strong>
             <span>{message}</span>
+            {applied ? <span>Proveedor: {providerLabel}</span> : null}
           </>
         )}
       </div>
@@ -266,12 +273,9 @@ export default function RecalibratedPage() {
           <div className="route-diff" aria-label="Comparación de la ruta">
             <article className="route-diff-card route-diff-before">
               <span>Antes</span>
-              <strong>IAM fundamentals</strong>
+              <strong>{attemptedTitle}</strong>
               <small>
-                Dominio {applied.routeBefore.nodes.find(
-                  (node) => node.id === latestAttempt.nodeId,
-                )?.mastery ?? 0}
-                %
+                Dominio {attemptedNode?.mastery ?? 0}%
               </small>
             </article>
             <ArrowRight className="route-diff-arrow" aria-hidden="true" />
@@ -286,7 +290,7 @@ export default function RecalibratedPage() {
               <strong>
                 {insertedNode?.type === "insert_node"
                   ? insertedNode.node.title
-                  : adjustedNode?.title}
+                  : (adjustedNode?.title ?? attemptedTitle)}
               </strong>
               <small>
                 {insertedNode?.type === "insert_node"

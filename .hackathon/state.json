@@ -675,10 +675,388 @@
       "verifiedAt": "2026-07-25T04:39:46.027Z",
       "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
       "workspaceFingerprint": "9cec5e81c4ecc3ec55f67974d0c55ccdb08fc393f4f70be720da596a7f275b74"
+    },
+    {
+      "id": "2026-07-25T04-56-37-023Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:56:37.024Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "6d617f26956bfdfbcb3c3cd2d795ade1483c7ffca4fc8c5a7dd5707debead2f5"
+    },
+    {
+      "id": "2026-07-25T04-56-46-522Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:56:46.522Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "bec11f607892aaeb342573c6273997e3755ff6e3773f8c78a9f5c3d39c92009b"
+    },
+    {
+      "id": "2026-07-25T04-56-49-051Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "test",
+        "--",
+        "--run"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:56:49.051Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "bec11f607892aaeb342573c6273997e3755ff6e3773f8c78a9f5c3d39c92009b"
+    },
+    {
+      "id": "2026-07-25T04-57-16-766Z",
+      "command": [
+        "pnpm",
+        "smoke"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:57:16.766Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "e847c82fb821e74e19f1144af4b07f1acee6abf37bbecdb3995cc116709c6abb"
+    },
+    {
+      "id": "2026-07-25T04-59-35-851Z",
+      "command": [
+        "pnpm",
+        "web:typecheck"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:59:35.851Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "2518e8cd9ff685fecc1033c09589062da31bec6b5bf5f80b28ec9c0ce3ef8dc7"
+    },
+    {
+      "id": "2026-07-25T04-59-36-832Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T04:59:36.833Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "2518e8cd9ff685fecc1033c09589062da31bec6b5bf5f80b28ec9c0ce3ef8dc7"
+    },
+    {
+      "id": "2026-07-25T05-01-04-073Z",
+      "command": [
+        "pnpm",
+        "check:setup"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:01:04.074Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "ae3fce62d51c46154d423bb792740e7a28354828cf8e08afa01f81236a0a7862"
+    },
+    {
+      "id": "2026-07-25T05-04-38-543Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:04:38.543Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "039396cd857a5f0f36828e70044493baaa3a6f31308bf56ea9e88f3bb973d5f0"
+    },
+    {
+      "id": "2026-07-25T05-04-40-615Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:04:40.615Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "039396cd857a5f0f36828e70044493baaa3a6f31308bf56ea9e88f3bb973d5f0"
+    },
+    {
+      "id": "2026-07-25T05-17-49-821Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q",
+        "tests/test_lesson.py",
+        "tests/test_lesson_provider.py"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:17:49.821Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "270ac01a2b26478b0792d96114bdedf041ac1eb34b842d3fcb9380432d96440c"
+    },
+    {
+      "id": "2026-07-25T05-17-56-973Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:17:56.973Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "99baab6109ea33709bc4cf1dc6f187783060c617567d9e120accea41b33251af"
+    },
+    {
+      "id": "2026-07-25T05-18-41-429Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q",
+        "tests/test_lesson.py",
+        "tests/test_lesson_provider.py"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:18:41.429Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7f1e7b9004e082fdd0f57569b72361ee15c5c8a422b420e25b7197df41873dee"
+    },
+    {
+      "id": "2026-07-25T05-18-47-787Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:18:47.787Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7f1e7b9004e082fdd0f57569b72361ee15c5c8a422b420e25b7197df41873dee"
+    },
+    {
+      "id": "2026-07-25T05-18-50-491Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:18:50.491Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7f1e7b9004e082fdd0f57569b72361ee15c5c8a422b420e25b7197df41873dee"
+    },
+    {
+      "id": "2026-07-25T05-18-53-033Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:18:53.033Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7f1e7b9004e082fdd0f57569b72361ee15c5c8a422b420e25b7197df41873dee"
+    },
+    {
+      "id": "2026-07-25T05-18-55-677Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:18:55.677Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7f1e7b9004e082fdd0f57569b72361ee15c5c8a422b420e25b7197df41873dee"
+    },
+    {
+      "id": "2026-07-25T05-23-03-806Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q",
+        "tests/test_lesson.py",
+        "tests/test_lesson_provider.py"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:23:03.806Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "90d581825d4e736ceb0f1c233003956e42c01d85abdf3278e53f690a49f5945c"
+    },
+    {
+      "id": "2026-07-25T05-23-24-226Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:23:24.226Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "7c3f80e35f1a811efeb0f4e348284e22e68ece81fb896e6052a8d62c727968b6"
+    },
+    {
+      "id": "2026-07-25T05-24-13-851Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:24:13.852Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "fc83486b8cf354728d0f4aaa5bd31b078d455056ae1e30f801dabdb50ec08367"
+    },
+    {
+      "id": "2026-07-25T05-24-21-308Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "test",
+        "--",
+        "--run"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:24:21.308Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "fc83486b8cf354728d0f4aaa5bd31b078d455056ae1e30f801dabdb50ec08367"
+    },
+    {
+      "id": "2026-07-25T05-24-24-274Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:24:24.274Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "fc83486b8cf354728d0f4aaa5bd31b078d455056ae1e30f801dabdb50ec08367"
+    },
+    {
+      "id": "2026-07-25T05-24-28-393Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "build"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:24:28.394Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "fc83486b8cf354728d0f4aaa5bd31b078d455056ae1e30f801dabdb50ec08367"
+    },
+    {
+      "id": "2026-07-25T05-24-30-847Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:24:30.848Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "fc83486b8cf354728d0f4aaa5bd31b078d455056ae1e30f801dabdb50ec08367"
+    },
+    {
+      "id": "2026-07-25T05-27-49-805Z",
+      "command": [
+        "uv",
+        "run",
+        "--directory",
+        "product/api",
+        "pytest",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:27:49.805Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "4bf72f8a8bdb56e227f555dbd41943b40dfca0afc00da7c1f802e30ea812a105"
+    },
+    {
+      "id": "2026-07-25T05-27-55-452Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "test",
+        "--",
+        "--run"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:27:55.452Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "4bf72f8a8bdb56e227f555dbd41943b40dfca0afc00da7c1f802e30ea812a105"
+    },
+    {
+      "id": "2026-07-25T05-27-57-634Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:27:57.634Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "4bf72f8a8bdb56e227f555dbd41943b40dfca0afc00da7c1f802e30ea812a105"
+    },
+    {
+      "id": "2026-07-25T05-28-01-484Z",
+      "command": [
+        "pnpm",
+        "--dir",
+        "product/web",
+        "build"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:28:01.484Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "4bf72f8a8bdb56e227f555dbd41943b40dfca0afc00da7c1f802e30ea812a105"
+    },
+    {
+      "id": "2026-07-25T05-28-03-835Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T05:28:03.835Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "4bf72f8a8bdb56e227f555dbd41943b40dfca0afc00da7c1f802e30ea812a105"
     }
   ],
   "createdAt": "2026-07-24T21:40:16.579Z",
-  "updatedAt": "2026-07-25T04:39:46.029Z",
+  "updatedAt": "2026-07-25T05:28:03.836Z",
   "capabilityDecision": {
     "status": "decided",
     "selectedArchitecture": "frontend-first-contracts",

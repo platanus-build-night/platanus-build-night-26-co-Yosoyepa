@@ -51,7 +51,8 @@ export const cloudpathApi = {
     requestJson<AdaptResponse>("/api/adapt", {
       method: "POST",
       body,
-      timeoutMs: 16_000,
+      headers: { "X-CloudPath-Session": getAnonymousSessionId() },
+      timeoutMs: 18_000,
       validate: validatesAdaptation,
     }),
   voiceToken: (sessionId: string) =>

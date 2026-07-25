@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruta recalibrada · CloudPath</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+  <style>
+    /* ─── pulido de la pantalla de recalibración (solo aditivo) ─── */
+
+    /* chromatic waves: página de comparación densa, puntos algo más discretos */
+    body[data-screen="recalibrated"] { --cw-opacity: 0.4; }
+
+    /* título con hairline divisoria: separa el encabezado del comparador */
+    body[data-screen="recalibrated"] #recal-stage > .row-between {
+      padding-bottom: var(--gap-md);
+      border-bottom: 1px solid var(--border);
+    }
+    body[data-screen="recalibrated"] #recal-stage h1 { letter-spacing: -0.02em; }
+
+    /* el aviso de recalibración envuelve en pantallas estrechas */
+    body[data-screen="recalibrated"] .recal-toast { flex-wrap: wrap; }
+
+    /* estado del botón "Ver por qué cambió": el color refuerza aria-expanded */
+    body[data-screen="recalibrated"] #why-changed { transition: color var(--ms-hover) var(--ease); }
+    body[data-screen="recalibrated"] #why-changed[aria-expanded="true"] { color: var(--violet-text); }
+
+    /* el panel de explicación entra con el gesto de panel (250 ms) */
+    body[data-screen="recalibrated"] #why-panel:not([hidden]) {
+      animation: q-in var(--ms-panel) var(--ease) both;
+      border-left: 3px solid var(--violet);
+    }
+
+    /* la ruta anterior se atenúa con transición (recalibración ≤ 900 ms) */
+    body[data-screen="recalibrated"] #route-before {
+      transition: opacity var(--ms-layout) var(--ease);
+    }
+
+    /* la ruta nueva lleva hairline violeta: adaptación, no decoración */
+    body[data-screen="recalibrated"] #route-after {
+      border-color: color-mix(in oklch, var(--violet) 38%, var(--border));
+    }
+
+    /* evidencia: las pills responden al hover en 140 ms */
+    body[data-screen="recalibrated"] .pill {
+      transition: border-color var(--ms-hover) var(--ease), transform var(--ms-hover) var(--ease);
+    }
+    body[data-screen="recalibrated"] .pill:hover { transform: translateY(-1px); }
+
+    /* CTA primaria con elevación sutil al hover */
+    body[data-screen="recalibrated"] #start-remediation:hover { transform: translateY(-1px); }
+
+    @keyframes recal-fade { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      body[data-screen="recalibrated"] #why-panel:not([hidden]) { animation: recal-fade 150ms ease-out both; }
+      body[data-screen="recalibrated"] #route-before { transition-duration: 150ms; }
+      body[data-screen="recalibrated"] .pill:hover,
+      body[data-screen="recalibrated"] #start-remediation:hover { transform: none; }
+    }
+
+    /* en móvil la flecha rota 90°: el reveal no debe anular esa rotación */
+    @media (max-width: 920px) {
+      body[data-screen="recalibrated"] .route-compare .arrow.is-revealed { transform: rotate(90deg); }
+    }
+
+    /* refinado a 360 px: ritmo compacto, CTA apiladas, sin overflow */
+    @media (max-width: 480px) {
+      body[data-screen="recalibrated"] .route-compare { gap: var(--gap-md); }
+      body[data-screen="recalibrated"] .panel { padding: var(--gap-md); }
+      body[data-screen="recalibrated"] #recal-stage .map-node {
+        padding: var(--gap-sm) var(--gap-md);
+        min-height: 56px;
+      }
+      body[data-screen="recalibrated"] .recal-toast { padding: var(--gap-md); }
+      body[data-screen="recalibrated"] [data-od-id="evidence"] .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body class="bg-map" data-screen="recalibrated">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html" aria-current="page">Mi ruta</a>
+        <a href="cloudpath-microlesson.html">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section" data-od-id="recal-toast-section" style="padding-bottom: 0;">
+      <div class="container">
+        <div class="recal-toast" data-od-id="recal-toast" role="status">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" style="color: var(--violet); flex: none;" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          <p style="margin: 0; flex: 1;"><strong>Ruta actualizada</strong> · añadimos una práctica guiada</p>
+          <button type="button" class="btn btn-ghost" id="why-changed" aria-expanded="false" aria-controls="why-panel">Ver por qué cambió</button>
+        </div>
+        <div class="panel" id="why-panel" hidden style="margin-top: var(--gap-md); border-color: var(--violet);">
+          <p style="margin: 0; max-width: 68ch;">Detectamos una confusión entre control de acceso y cifrado. Añadimos un contraste visual y una práctica antes de repetir IAM.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="route-transition">
+      <div class="container" id="recal-stage">
+        <div class="row-between" style="margin-bottom: var(--gap-lg);" data-reveal>
+          <h1 class="h2" style="font-size: var(--fs-title);">Qué cambió en tu ruta</h1>
+          <button type="button" class="btn btn-ghost" id="replay-transition">Repetir transición</button>
+        </div>
+
+        <div class="route-compare">
+          <div class="panel" id="route-before" data-od-id="route-before" data-reveal>
+            <p class="meta" style="margin-bottom: var(--gap-md);">Ruta anterior</p>
+            <div class="map-nodes">
+              <div class="map-node" data-state="mastered">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Conceptos de nube</span><span class="node-detail" style="display: block;">Lección guiada · 8 min</span></span>
+                <span class="node-state-label">Dominado</span>
+              </div>
+              <div class="map-node" data-state="gap">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Seguridad e IAM</span><span class="node-detail" style="display: block;">Confusión: acceso no es cifrado</span></span>
+                <span class="node-state-label">Brecha</span>
+              </div>
+              <div class="map-node" data-state="unknown">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Práctica: políticas y roles</span><span class="node-detail" style="display: block;">Práctica guiada · 12 min</span></span>
+                <span class="node-state-label">Sin evaluar</span>
+              </div>
+            </div>
+          </div>
+
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" data-reveal style="--reveal-i: 1;"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+
+          <div class="panel panel-elevated" id="route-after" data-od-id="route-after" data-reveal style="--reveal-i: 2;">
+            <p class="meta" style="margin-bottom: var(--gap-md);">Ruta nueva</p>
+            <div class="map-nodes">
+              <div class="map-node" data-state="mastered">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Conceptos de nube</span><span class="node-detail" style="display: block;">Lección guiada · 8 min</span></span>
+                <span class="node-state-label">Dominado</span>
+              </div>
+              <div class="map-node" data-state="gap">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Seguridad e IAM</span><span class="node-detail" style="display: block;">Confusión: acceso no es cifrado</span></span>
+                <span class="node-state-label">Brecha</span>
+              </div>
+              <div class="map-node" data-state="adapted">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Práctica guiada: acceso vs. cifrado</span><span class="node-detail" style="display: block;">Contraste visual + práctica · 10 min</span></span>
+                <span class="node-state-label">Nueva práctica</span>
+              </div>
+              <div class="map-node" data-state="unknown">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Repetir IAM con refuerzo</span><span class="node-detail" style="display: block;">Microlección · 8 min</span></span>
+                <span class="node-state-label">Sin evaluar</span>
+              </div>
+              <div class="map-node" data-state="unknown">
+                <span class="node-status" aria-hidden="true"></span>
+                <span><span class="node-domain">Práctica: políticas y roles</span><span class="node-detail" style="display: block;">Práctica guiada · 12 min</span></span>
+                <span class="node-state-label">Sin evaluar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="evidence" style="padding-top: 0;">
+      <div class="container">
+        <div class="panel" data-reveal>
+          <p class="meta" style="margin-bottom: var(--gap-md);">Evidencia actualizada</p>
+          <div class="row">
+            <span class="pill green">Conceptos de nube · dominado</span>
+            <span class="pill orange">IAM · brecha detectada</span>
+            <span class="pill violet">Nueva práctica añadida</span>
+          </div>
+        </div>
+
+        <div class="alert violet" id="route-kept-banner" hidden role="status" style="margin-top: var(--gap-md);">
+          <svg class="alert-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M20 7L9 18l-5-5"/></svg>
+          <p>Conservamos tu ruta anterior. La práctica guiada queda disponible por si cambias de opinión.</p>
+        </div>
+
+        <div class="row" style="margin-top: var(--gap-lg); justify-content: center;" data-reveal>
+          <a class="btn btn-primary" id="start-remediation" data-od-id="start-remediation" href="cloudpath-map.html">Iniciar práctica guiada</a>
+          <button type="button" class="btn btn-secondary" id="keep-old-route" data-od-id="keep-old-route" aria-pressed="false">Mantener mi ruta anterior</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer">
+    <div class="container row-between" data-reveal>
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>

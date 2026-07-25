@@ -159,4 +159,79 @@ describe("RecalibratedPage", () => {
       screen.queryByRole("link", { name: /iniciar práctica guiada/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("renders a provider adaptation using the attempted and inserted node metadata", async () => {
+    const attemptedNode = demoRoute.nodes.find(
+      (node) => node.id === "cloud-deployment-models",
+    );
+    expect(attemptedNode).toBeDefined();
+    runtime.state = {
+      ...buildState("2026-07-24T15:12:04.003Z"),
+      attempts: [
+        {
+          ...demoAttempt,
+          nodeId: "cloud-deployment-models",
+          answer: "Solo nube pública",
+          confidence: "low",
+        },
+      ],
+    } satisfies SessionState;
+    const response: AdaptResponse = {
+      decision: {
+        requestRouteVersion: demoRoute.routeVersion,
+        diagnosis:
+          "La respuesta muestra una duda entre despliegues híbridos y públicos.",
+        rationale:
+          "Insertamos una comparación breve antes de avanzar al siguiente dominio.",
+        operations: [
+          {
+            type: "insert_node",
+            afterNodeId: "cloud-deployment-models",
+            node: {
+              id: "cloud-deployment-hybrid-review",
+              domain: "cloud_concepts",
+              title: "Nube híbrida frente a nube pública",
+              format: "practice",
+              durationMinutes: 7,
+              mastery: 0,
+              status: "available",
+              prerequisites: ["cloud-deployment-models"],
+              sourceRefs: [],
+            },
+          },
+        ],
+      },
+      degraded: false,
+      source: "claude",
+    };
+    runtime.adapt.mockResolvedValueOnce(response);
+
+    const view = render(<PageHarness />);
+
+    await waitFor(
+      () =>
+        expect(runtime.dispatch).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "adaptation/applied" }),
+        ),
+      { timeout: 1_500 },
+    );
+    view.rerender(<PageHarness />);
+
+    expect(
+      screen.getAllByText(attemptedNode?.title ?? "").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(response.decision.diagnosis)).toBeVisible();
+    expect(screen.getByText(response.decision.rationale)).toBeVisible();
+    expect(screen.getByText("Proveedor: Claude")).toBeVisible();
+    expect(screen.queryByText("IAM fundamentals")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Nube híbrida frente a nube pública"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /iniciar práctica guiada/i }),
+    ).toHaveAttribute(
+      "href",
+      "/lesson/cloud-deployment-hybrid-review",
+    );
+  });
 });

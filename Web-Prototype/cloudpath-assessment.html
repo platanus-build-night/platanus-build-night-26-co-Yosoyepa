@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evaluación y confianza · CloudPath</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+  <style>
+    /* ─── refinamiento visual: evaluación (escopado a esta pantalla) ────── */
+    /* chromatic waves: página de texto denso → atmósfera más tenue */
+    body[data-screen="assessment"] { --cw-opacity: 0.35; }
+    body[data-screen="assessment"] .choice {
+      position: relative;
+      transition: border-color var(--ms-hover) var(--ease),
+                  background var(--ms-hover) var(--ease);
+    }
+    body[data-screen="assessment"] .choice:hover { background: var(--fg-ghost); }
+    body[data-screen="assessment"] .choice[aria-pressed="true"] {
+      box-shadow: inset 0 0 0 1px var(--focus);
+    }
+    /* veredicto: marca tipográfica además del color (el estado no depende solo del color) */
+    body[data-screen="assessment"] .choice[data-verdict] { transition: border-color var(--ms-panel) var(--ease), background var(--ms-panel) var(--ease); }
+    body[data-screen="assessment"] .choice[data-verdict="correct"] { background: var(--green-soft); }
+    body[data-screen="assessment"] .choice[data-verdict="incorrect"] { background: var(--orange-soft); }
+    body[data-screen="assessment"] .choice[data-verdict]::after {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      margin-left: auto;
+      flex: none;
+    }
+    body[data-screen="assessment"] .choice[data-verdict="correct"]::after { content: "✓ correcto"; color: var(--green); }
+    body[data-screen="assessment"] .choice[data-verdict="incorrect"]::after { content: "✗ tu elección"; color: var(--orange); }
+
+    body[data-screen="assessment"] .confidence-btn[aria-pressed="true"] {
+      box-shadow: inset 0 0 0 1px var(--focus);
+    }
+
+    /* pista de activación: telemetría en mono */
+    body[data-screen="assessment"] #submit-hint {
+      font-family: var(--font-mono);
+      font-size: var(--fs-meta);
+      letter-spacing: 0.01em;
+    }
+
+    /* CTA deshabilitado: se lee como inerte sin depender solo de la opacidad */
+    body[data-screen="assessment"] #submit-assessment[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* panel de feedback: borde según tono semántico y entrada de panel (250ms) */
+    body[data-screen="assessment"] .feedback-panel[data-tone="violet"] { border-left-color: var(--violet); }
+    body[data-screen="assessment"] .feedback-panel[data-tone="cyan"] { border-left-color: var(--cyan); }
+    body[data-screen="assessment"] .feedback-panel[data-tone="violet"] #feedback-title { color: var(--violet-text); }
+    body[data-screen="assessment"] .feedback-panel[data-tone="cyan"] #feedback-title { color: var(--cyan); }
+    body[data-screen="assessment"] .feedback-panel:not([hidden]) {
+      animation: assess-panel-in var(--ms-panel) var(--ease) both;
+    }
+    @keyframes assess-panel-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* foco de teclado visible en controles propios de la evaluación */
+    body[data-screen="assessment"] .choice:focus-visible,
+    body[data-screen="assessment"] .confidence-btn:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* ritmo vertical: los dos fieldsets respiran como pasos del mismo formulario */
+    body[data-screen="assessment"] #assessment-form > fieldset + fieldset { margin-top: var(--gap-xs); }
+
+    /* 360px: la fila de envío se apila y las opciones no se comprimen */
+    @media (max-width: 420px) {
+      body[data-screen="assessment"] #assessment-form .row-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-sm);
+      }
+      body[data-screen="assessment"] #submit-assessment { width: 100%; }
+      body[data-screen="assessment"] .confidence-btn { min-width: 0; flex: 1 1 100%; }
+      body[data-screen="assessment"] .choice[data-verdict]::after { font-size: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body[data-screen="assessment"] .feedback-panel:not([hidden]) { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-map" data-screen="assessment">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html">Mi ruta</a>
+        <a href="cloudpath-microlesson.html">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section" data-od-id="assessment">
+      <div class="container" style="max-width: 760px;">
+        <p class="eyebrow" data-reveal style="--reveal-i: 0;">Evaluación · Seguridad e IAM</p>
+        <h1 class="h2" style="font-size: var(--fs-title); --reveal-i: 1;" data-reveal>Una pregunta. Tu respuesta y tu confianza cuentan como evidencia.</h1>
+
+        <form id="assessment-form" class="stack" style="margin-top: var(--gap-xl);" novalidate>
+          <fieldset class="panel" style="border: 1px solid var(--border); margin: 0; --reveal-i: 2;" data-reveal>
+            <legend class="h3" style="padding: 0 var(--gap-xs);">¿Qué servicio administra usuarios, roles y permisos en AWS?</legend>
+            <ul class="choice-list" role="list" style="margin-top: var(--gap-md);">
+              <li>
+                <button type="button" class="choice" data-answer="s3" aria-pressed="false" id="choice-s3">
+                  <span class="choice-key" aria-hidden="true">A</span>
+                  <span>Amazon S3</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="choice" data-answer="iam" aria-pressed="false" id="choice-iam">
+                  <span class="choice-key" aria-hidden="true">B</span>
+                  <span>AWS Identity and Access Management (IAM)</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="choice" data-answer="kms" aria-pressed="false" id="choice-kms">
+                  <span class="choice-key" aria-hidden="true">C</span>
+                  <span>AWS Key Management Service (KMS)</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="choice" data-answer="cloudwatch" aria-pressed="false" id="choice-cloudwatch">
+                  <span class="choice-key" aria-hidden="true">D</span>
+                  <span>Amazon CloudWatch</span>
+                </button>
+              </li>
+            </ul>
+          </fieldset>
+
+          <fieldset class="panel" style="border: 1px solid var(--border); margin: 0; --reveal-i: 3;" data-reveal>
+            <legend class="h3" style="padding: 0 var(--gap-xs); font-size: 17px;">¿Qué tan seguro estás de tu respuesta?</legend>
+            <div class="confidence-row" style="margin-top: var(--gap-md);" role="group" aria-label="Nivel de confianza">
+              <button type="button" class="confidence-btn" data-confidence="high" aria-pressed="false" id="confidence-high">Estoy seguro</button>
+              <button type="button" class="confidence-btn" data-confidence="low" aria-pressed="false" id="confidence-low">No estoy seguro</button>
+            </div>
+          </fieldset>
+
+          <div class="row-between" data-reveal style="--reveal-i: 4;">
+            <p class="muted" style="margin: 0;" id="submit-hint">El botón se activa cuando eliges respuesta y confianza.</p>
+            <button type="submit" class="btn btn-primary" id="submit-assessment" data-od-id="submit-assessment" disabled aria-disabled="true">Comprobar respuesta</button>
+          </div>
+        </form>
+
+        <div class="panel feedback-panel" id="assessment-feedback" hidden role="status" aria-live="polite" style="margin-top: var(--gap-lg);">
+          <p class="h3" id="feedback-title" style="font-size: 18px;"></p>
+          <p class="muted" id="feedback-body" style="margin: 8px 0 var(--gap-md); font-size: 15px;"></p>
+          <div class="row">
+            <a class="btn btn-secondary" id="feedback-next" href="cloudpath-map.html">Volver a mi ruta</a>
+            <a class="btn btn-ghost" href="cloudpath-microlesson.html">Repasar la microlección</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer">
+    <div class="container row-between">
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>

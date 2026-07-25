@@ -1,0 +1,224 @@
+/* ==========================================================================
+   CloudPath — capa de pulido (se carga DESPUÉS de cloudpath.css)
+   Boot loader, transiciones entre páginas, reveal on scroll, fondo mejorado,
+   foco y selección. Sin hex en crudo: solo tokens heredados de :root.
+   ========================================================================== */
+
+/* ─── view transitions entre documentos (mejora progresiva) ─────────────── */
+@supports (view-transition-name: none) {
+  @view-transition { navigation: auto; }
+}
+
+/* ─── selección de texto y foco reforzado ───────────────────────────────── */
+::selection {
+  background: color-mix(in oklch, var(--violet) 55%, var(--bg));
+  color: var(--fg);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--focus) 16%, transparent);
+}
+
+/* ─── fondo mejorado (extiende .space-bg / .space-video; no los duplica) ── */
+/* Viñeta radial sutil: fija, sin eventos, bajo el contenido (-1). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    118% 92% at 50% 42%,
+    transparent 56%,
+    color-mix(in oklch, var(--bg) 78%, transparent) 100%
+  );
+}
+/* Grano de película (ruido SVG inline, opacity ≤ 0.05). */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Deriva lenta de las auroras radiales existentes. Se amplía el lienzo para
+   que el desplazamiento nunca deje bordes al descubierto. */
+.space-bg {
+  inset: -8%;
+  animation: aurora-drift 48s var(--ease) infinite alternate;
+}
+@keyframes aurora-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to   { transform: translate3d(1.5%, 1.2%, 0) scale(1.03); }
+}
+/* Altura extra del video de fondo: margen para el parallax de polish.js sin
+   descubrir el borde inferior al desplazarlo hacia arriba. */
+.space-video { height: 106%; }
+
+/* ─── boot loader (lo inyecta polish.js; solo primera visita por sesión) ── */
+.boot-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--gap-md);
+  background: var(--bg);
+  transition: opacity 300ms var(--ease);
+}
+.boot-loader.is-done { opacity: 0; pointer-events: none; }
+.boot-loader-logo {
+  height: 38px;
+  width: auto;
+  animation: boot-pulse 1.6s var(--ease) infinite;
+}
+@keyframes boot-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.985); }
+  50%      { opacity: 1; transform: scale(1); }
+}
+.boot-loader-bar {
+  width: 180px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.boot-loader-bar-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  animation: boot-progress 950ms var(--ease) forwards;
+}
+@keyframes boot-progress { to { transform: scaleX(1); } }
+.boot-loader-status {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* ─── transición entre páginas (velo + barra hairline) ──────────────────── */
+.page-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  transform: translate3d(0, -101%, 0);
+  visibility: hidden;
+  pointer-events: none;
+}
+.page-veil.is-active { visibility: visible; pointer-events: auto; }
+.page-veil.is-animating { transition: transform var(--ms-enter) var(--ease); }
+.page-veil.is-covered { transform: translate3d(0, 0, 0); }
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 96;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--ms-panel) var(--ease), opacity var(--ms-panel) var(--ease);
+}
+
+/* ─── reveal on scroll (polish.js arma y revela; sin JS nada queda oculto)  */
+.polish-reveal-armed [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity var(--ms-enter) var(--ease), transform var(--ms-enter) var(--ease);
+  transition-delay: calc(var(--reveal-i, 0) * 70ms);
+  will-change: opacity, transform;
+}
+.polish-reveal-armed [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* ─── reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  /* el velo barre con fade en lugar de recorrido */
+  .page-veil,
+  .page-veil.is-animating {
+    transform: none;
+    opacity: 0;
+    transition: opacity 150ms linear;
+  }
+  .page-veil.is-covered { opacity: 1; transform: none; }
+  /* el reveal se reduce a un fade corto, sin desplazamiento ni stagger */
+  .polish-reveal-armed [data-reveal] {
+    transform: none;
+    transition: opacity 150ms linear;
+    transition-delay: 0ms;
+  }
+  .boot-loader-logo { animation: none; }
+  .boot-loader.is-done { transition-duration: 150ms; }
+}
+
+/* ─── random letter swap (lo arma polish.js sobre [data-letter-swap]) ───── */
+/* Cada letra es una casilla con overflow oculto: la primaria sale por arriba
+   y la secundaria (en reposo a translateY(100%)) ocupa su lugar. El orden lo
+   reparte polish.js con transition-delay por letra. Duración de panel (250–
+   300 ms) con el easing de marca; el stagger aleatorio hace el resto. */
+.ls-word {
+  /* unidad de corte: la línea solo puede romperse entre palabras */
+  display: inline-flex;
+  white-space: nowrap;
+}
+.ls-letter {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  white-space: pre;
+  /* aire vertical para que el clip no corte descendentes (g, y, p, q) */
+  padding-block: 0.09em;
+  margin-block: -0.09em;
+  /* evita que seleccionar el título copie letras duplicadas (primaria+secundaria) */
+  user-select: none;
+}
+.ls-primary,
+.ls-secondary {
+  display: inline-block;
+  transition: transform 300ms var(--ease);
+  will-change: transform;
+}
+.ls-secondary {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(100%);
+}
+.is-swapped .ls-primary { transform: translateY(-100%); }
+.is-swapped .ls-secondary { transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  /* con movimiento reducido polish.js no arma el efecto; si hubiera restos,
+     el swap se resuelve como un fade corto en lugar de recorrido */
+  .ls-primary,
+  .ls-secondary {
+    transition-duration: 150ms;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* ─── chromatic waves (canvas WebGL2 que inyecta scripts/chromatic-waves.js) ── */
+/* Retícula de puntos cyan/violeta como luz ambiental: va sobre .space-bg pero
+   el alpha muy bajo + blend screen la funden con las capas existentes sin
+   tapar grid, partículas ni video. Las páginas afinan con --cw-opacity. */
+canvas.chromatic-waves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--cw-opacity, 0.5);
+  mix-blend-mode: screen;
+}

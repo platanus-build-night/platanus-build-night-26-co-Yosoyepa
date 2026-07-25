@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IAM vs. KMS: acceso no es cifrado · CloudPath</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+  <style>
+    /* Pulido visual de la microlección — aditivo, escopado por pantalla */
+    /* Página de lectura densa: la capa Chromatic Waves baja a atmósfera tenue */
+    body[data-screen="microlesson"] { --cw-opacity: 0.35; }
+    body[data-screen="microlesson"] .h2 {
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    body[data-screen="microlesson"] [data-od-id="lesson-header"] .h2 { max-width: 20ch; }
+    body[data-screen="microlesson"] [data-od-id="lesson-cta"] .h3 { text-wrap: balance; }
+
+    /* Insignia de fuente: estados finos en enlace e icono */
+    body[data-screen="microlesson"] .source-badge {
+      transition: border-color 140ms cubic-bezier(0.2, 0.9, 0.2, 1),
+                  background-color 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    body[data-screen="microlesson"] .source-badge a {
+      border-radius: 6px;
+      transition: color 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    body[data-screen="microlesson"] .source-badge a svg {
+      transition: transform 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    body[data-screen="microlesson"] .source-badge a:hover svg { transform: translate(1px, -1px); }
+
+    /* Paneles de contraste: índice de telemetría en mono y hover sutil */
+    body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .grid-2 { counter-reset: contrast; }
+    body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .panel {
+      counter-increment: contrast;
+      position: relative;
+      transition: transform 140ms cubic-bezier(0.2, 0.9, 0.2, 1),
+                  border-color 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .panel::before {
+      content: "0" counter(contrast);
+      position: absolute;
+      top: var(--gap-md);
+      right: var(--gap-md);
+      font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      opacity: 0.55;
+    }
+    body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .panel:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklch, var(--fg) 14%, var(--border));
+    }
+
+    /* Ejemplo práctico: marcadores semánticos (cyan = razona) con texto */
+    body[data-screen="microlesson"] [data-od-id="lesson-example"] li::marker { color: var(--cyan); }
+    body[data-screen="microlesson"] [data-od-id="lesson-example"] li + li { margin-top: 6px; }
+
+    /* CTAs: elevación mínima en hover, pressed state claro */
+    body[data-screen="microlesson"] .btn {
+      transition: transform 140ms cubic-bezier(0.2, 0.9, 0.2, 1),
+                  background-color 140ms cubic-bezier(0.2, 0.9, 0.2, 1),
+                  border-color 140ms cubic-bezier(0.2, 0.9, 0.2, 1),
+                  color 140ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+    body[data-screen="microlesson"] .btn-primary:hover { transform: translateY(-1px); }
+    body[data-screen="microlesson"] .btn-primary:active { transform: translateY(0); }
+    body[data-screen="microlesson"] .btn-ghost:hover {
+      border-color: var(--border);
+      background: color-mix(in oklch, var(--surface) 60%, transparent);
+    }
+
+    /* Refinado responsive a 360px */
+    @media (max-width: 480px) {
+      body[data-screen="microlesson"] [data-od-id="lesson-header"] .h2 { font-size: clamp(26px, 8vw, 34px); }
+      body[data-screen="microlesson"] .source-badge { flex-wrap: wrap; row-gap: var(--gap-sm); }
+      body[data-screen="microlesson"] .source-badge a { width: 100%; }
+      body[data-screen="microlesson"] .hero-cta { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+      body[data-screen="microlesson"] .hero-cta .btn { width: 100%; justify-content: center; }
+    }
+
+    /* Movimiento reducido: sin desplazamientos, fades cortos */
+    @media (prefers-reduced-motion: reduce) {
+      body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .panel:hover,
+      body[data-screen="microlesson"] .btn-primary:hover,
+      body[data-screen="microlesson"] .source-badge a:hover svg { transform: none; }
+      body[data-screen="microlesson"] .source-badge,
+      body[data-screen="microlesson"] .source-badge a,
+      body[data-screen="microlesson"] .source-badge a svg,
+      body[data-screen="microlesson"] [data-od-id="lesson-contrast"] .panel,
+      body[data-screen="microlesson"] .btn { transition-duration: 150ms; }
+    }
+  </style>
+</head>
+<body class="bg-map" data-screen="microlesson">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html">Mi ruta</a>
+        <a href="cloudpath-microlesson.html" aria-current="page">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section" data-od-id="lesson-header" style="padding-bottom: 0;">
+      <div class="container" style="max-width: 880px;">
+        <p class="eyebrow" data-reveal style="--reveal-i: 0;">Microlección · Seguridad e IAM · <span class="num">8 min</span></p>
+        <h1 class="h2" data-reveal style="--reveal-i: 1;">IAM vs. KMS: acceso no es cifrado</h1>
+
+        <div class="source-badge" id="source-badge-live" style="margin-top: var(--gap-lg); --reveal-i: 2;" data-reveal data-od-id="source-badge">
+          <svg class="src-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span class="pill green">Fuente oficial AWS</span>
+          <span class="meta">Consultado hoy</span>
+          <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html" target="_blank" rel="noopener">
+            Abrir documentación
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M9 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+          </a>
+        </div>
+
+        <div class="source-badge" id="source-badge-cached" hidden data-reveal style="margin-top: var(--gap-lg); --reveal-i: 2;">
+          <svg class="src-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>
+          <span class="pill orange">Mostrando una versión guardada de la fuente</span>
+          <span class="meta">Información consultada el 24/07/2026</span>
+          <button type="button" class="btn btn-ghost" id="mcp-refresh" style="min-height: 44px;">Consultar AWS ahora</button>
+        </div>
+
+        <div class="alert" id="mcp-timeout-alert" hidden role="alert" style="margin-top: var(--gap-md);">
+          <svg class="alert-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <p>AWS tardó más de lo esperado. Puedes continuar con el contenido guardado.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="lesson-objective" style="padding-block: var(--gap-xl);">
+      <div class="container" style="max-width: 880px;">
+        <div class="panel panel-elevated" data-reveal>
+          <p class="meta" style="margin-bottom: 6px;">Objetivo</p>
+          <p style="margin: 0; font-size: 18px;">Distingue quién puede hacer algo de cómo se protege la información.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="lesson-contrast" style="padding-block: 0 var(--gap-xl);">
+      <div class="container" style="max-width: 880px;">
+        <div class="grid-2">
+          <div class="panel" data-reveal style="--reveal-i: 0;">
+            <p class="eyebrow" style="margin-bottom: var(--gap-sm);">IAM · quién puede hacer qué</p>
+            <p class="muted" style="margin: 0; font-size: 15px;">AWS Identity and Access Management administra usuarios, roles y políticas. Responde a la pregunta: ¿esta identidad tiene permiso para realizar esta acción sobre este recurso?</p>
+          </div>
+          <div class="panel" data-reveal style="--reveal-i: 1;">
+            <p class="eyebrow" style="margin-bottom: var(--gap-sm);">KMS · cómo se protege la información</p>
+            <p class="muted" style="margin: 0; font-size: 15px;">AWS Key Management Service crea y controla las claves de cifrado. Responde a otra pregunta: ¿los datos están cifrados y quién puede usar la clave para descifrarlos?</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="lesson-example" style="padding-block: 0 var(--gap-xl);">
+      <div class="container" style="max-width: 880px;">
+        <div class="panel" data-reveal>
+          <p class="meta" style="margin-bottom: var(--gap-sm);">Ejemplo práctico</p>
+          <p style="margin: 0 0 var(--gap-md); font-size: 15px;">Una analista tiene una política de IAM que le permite leer objetos de un bucket de S3. Los objetos, además, están cifrados con una clave de KMS.</p>
+          <ul class="stack" style="margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px;">
+            <li>Si IAM lo permite y la clave la autoriza: lee el contenido descifrado.</li>
+            <li>Si IAM lo permite pero la clave no la autoriza: descarga datos que no puede descifrar.</li>
+            <li>Si IAM no lo permite: la solicitud se rechaza antes de mirar la clave.</li>
+          </ul>
+          <hr class="divider" style="margin: var(--gap-md) 0;">
+          <p class="muted" style="margin: 0; font-size: 14px;">Adaptado a tu preferencia por ejemplos prácticos.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="lesson-cta" style="text-align: center; padding-top: 0;">
+      <div class="container" style="max-width: 620px;">
+        <h2 class="h3" data-reveal style="font-size: var(--fs-title); --reveal-i: 0;">Comprueba el contraste en una pregunta.</h2>
+        <p class="lead" data-reveal style="margin: 12px auto 28px; --reveal-i: 1;">Una pregunta, tu nivel de confianza y retroalimentación inmediata.</p>
+        <div class="hero-cta" data-reveal style="--reveal-i: 2;">
+          <a class="btn btn-primary" id="cta-assessment" data-od-id="cta-assessment" href="cloudpath-assessment.html">Probar lo que entendí</a>
+          <button type="button" class="btn btn-ghost" id="simulate-mcp-timeout" aria-pressed="false">Mostrar versión guardada</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer">
+    <div class="container row-between">
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>

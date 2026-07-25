@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu ruta a Cloud Practitioner · CloudPath</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <style>
+    /* ─── pulido visual propio del mapa (escopado a data-screen="map") ─── */
+    /* chromatic waves: atmósfera por debajo de los glows semánticos
+       (nodo activo, spine de progreso); algo más tenue que el default */
+    body[data-screen="map"] {
+      --cw-opacity: 0.4;
+    }
+
+    /* hairline superior sutil en el lienzo del mapa */
+    body[data-screen="map"] .map-canvas {
+      box-shadow: inset 0 1px 0 var(--fg-ghost);
+    }
+
+    /* el spine refleja el progreso real: dominio -> activo -> pendiente
+       (semántico: los nodos llevan siempre etiqueta de texto) */
+    body[data-screen="map"] .map-flow::before {
+      background: linear-gradient(to bottom,
+        var(--green) 0%,
+        var(--cyan) 22%,
+        var(--border) 36%,
+        var(--border) 100%);
+    }
+
+    /* respiración del nodo activo: el glow cyan es semántico (estado "en progreso") */
+    @keyframes node-breathe {
+      0%, 100% { box-shadow: 0 0 18px color-mix(in oklch, var(--cyan) 18%, transparent); }
+      50%      { box-shadow: 0 0 30px color-mix(in oklch, var(--cyan) 32%, transparent); }
+    }
+    body[data-screen="map"] .map-node[data-state="active"] {
+      animation: node-breathe 2.8s var(--ease) infinite;
+    }
+
+    /* desplazamiento lateral en hover solo en nodos accionables (140 ms) */
+    body[data-screen="map"] .map-node:not([data-state="locked"]):hover {
+      transform: translateX(3px);
+    }
+
+    /* tras la entrada escalonada (polish), el hover vuelve a 140 ms sin retardo */
+    body[data-screen="map"] .map-node.is-revealed {
+      transition: border-color var(--ms-hover) var(--ease),
+                  transform var(--ms-hover) var(--ease);
+      transition-delay: 0ms;
+    }
+
+    /* la explicación de la ruta es razonamiento adaptativo: acento violeta */
+    body[data-screen="map"] #route-explanation {
+      border-left: 2px solid color-mix(in oklch, var(--violet) 60%, var(--border));
+    }
+
+    /* barra lateral fija en escritorio para no perder la leyenda al hacer scroll */
+    @media (min-width: 921px) {
+      body[data-screen="map"] aside[data-od-id="map-sidebar"] {
+        position: sticky;
+        top: 84px;
+      }
+    }
+
+    /* resumen del details con respuesta de hover de marca */
+    body[data-screen="map"] details summary {
+      transition: color var(--ms-hover) var(--ease);
+    }
+    body[data-screen="map"] details summary:hover {
+      color: var(--fg);
+    }
+
+    /* 360 px: etiqueta de estado bajo el dominio, spine más compacto, sin overflow */
+    @media (max-width: 560px) {
+      body[data-screen="map"] [data-od-id="route-header"] .stack {
+        align-items: stretch !important; /* gana al estilo inline del contenedor */
+        width: 100%;
+      }
+      body[data-screen="map"] .map-canvas {
+        padding: var(--gap-md);
+        border-radius: var(--radius-panel);
+      }
+      body[data-screen="map"] .map-flow { padding-left: 24px; }
+      body[data-screen="map"] .map-flow::before { left: 8px; }
+      body[data-screen="map"] .map-node {
+        grid-template-columns: auto 1fr;
+        row-gap: 4px;
+        padding: 14px 16px;
+      }
+      body[data-screen="map"] .map-node .node-state-label {
+        grid-column: 2;
+        justify-self: start;
+      }
+      body[data-screen="map"] .map-node:not([data-state="locked"]):hover {
+        transform: none;
+      }
+    }
+
+    /* reduced-motion: sin respiración ni desplazamientos; el estado se lee igual */
+    @media (prefers-reduced-motion: reduce) {
+      body[data-screen="map"] .map-node[data-state="active"] { animation: none; }
+      body[data-screen="map"] .map-node:not([data-state="locked"]):hover { transform: none; }
+    }
+  </style>
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+</head>
+<body class="bg-map" data-screen="map">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html" aria-current="page">Mi ruta</a>
+        <a href="cloudpath-microlesson.html">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section" data-od-id="route-header" style="padding-bottom: 0;">
+      <div class="container">
+        <p class="eyebrow" data-reveal>Mapa de aprendizaje</p>
+        <div class="row-between" data-reveal style="--reveal-i: 1;">
+          <div>
+            <h1 class="h2">Tu ruta a Cloud Practitioner</h1>
+            <p class="row" style="margin-top: var(--gap-sm); gap: var(--gap-sm);">
+              <span class="pill cyan">4 semanas</span>
+              <span class="pill cyan">5 h/semana</span>
+              <span class="pill cyan">Ruta práctica</span>
+            </p>
+          </div>
+          <div class="stack" style="align-items: flex-end; gap: var(--gap-sm);">
+            <a class="btn btn-primary" id="continue-iam" data-od-id="continue-iam" href="cloudpath-microlesson.html">Continuar con IAM</a>
+            <button type="button" class="btn btn-ghost" id="explain-route" data-od-id="explain-route" aria-expanded="false" aria-controls="route-explanation">Ver por qué esta ruta</button>
+          </div>
+        </div>
+
+        <div class="panel" id="route-explanation" hidden style="margin-top: var(--gap-lg); --reveal-i: 2;" data-od-id="route-explanation" data-reveal>
+          <p class="muted" style="margin: 0; max-width: 68ch;">
+            Ordenamos la ruta por prerequisitos reales del examen y por tus señales: prefieres practicar, tienes cuatro semanas y cinco horas por semana.
+            IAM va primero porque es el dominio con más peso en seguridad y porque tu explicación mostró una base correcta que conviene consolidar de inmediato.
+            Los dominios bloqueados se desbloquean al dominar su prerequisito.
+          </p>
+        </div>
+
+        <div class="alert" id="plan-timeout-alert" hidden role="alert" style="margin-top: var(--gap-lg);">
+          <svg class="alert-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <div>
+            <p>La generación del plan tardó más de lo esperado. Mostramos tu última ruta guardada; nada se perdió.</p>
+            <div class="alert-actions">
+              <button type="button" class="btn btn-secondary" id="plan-retry" style="min-height: 40px; padding: 8px 14px;">Intentar de nuevo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="route-map">
+      <div class="container">
+        <div class="grid-map">
+          <div class="map-canvas" data-reveal>
+            <div class="map-nodes map-flow" aria-label="Dominios de la ruta">
+              <button type="button" class="map-node" data-state="mastered" id="node-cloud-concepts" data-reveal style="--reveal-i: 0;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Conceptos de nube</span>
+                  <span class="node-detail" style="display: block;">Lección guiada · 8 min</span>
+                </span>
+                <span class="node-state-label">Dominado</span>
+              </button>
+
+              <button type="button" class="map-node" data-state="active" id="node-iam" aria-describedby="node-iam-detail" data-reveal style="--reveal-i: 1;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Seguridad e IAM</span>
+                  <span class="node-detail" style="display: block;" id="node-iam-detail">IAM vs. KMS: acceso no es cifrado · Microlección · 8 min</span>
+                </span>
+                <span class="node-state-label">En progreso</span>
+              </button>
+
+              <button type="button" class="map-node" data-state="unknown" id="node-iam-practice" data-reveal style="--reveal-i: 2;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Práctica: políticas y roles</span>
+                  <span class="node-detail" style="display: block;">Práctica guiada · 12 min</span>
+                </span>
+                <span class="node-state-label">Sin evaluar</span>
+              </button>
+
+              <button type="button" class="map-node" data-state="locked" id="node-technology" disabled data-reveal style="--reveal-i: 3;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Tecnología y servicios</span>
+                  <span class="node-detail" style="display: block;">Caso práctico · 10 min</span>
+                  <span class="node-prereq">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    Requiere: Seguridad e IAM
+                  </span>
+                </span>
+                <span class="node-state-label">Bloqueado</span>
+              </button>
+
+              <button type="button" class="map-node" data-state="locked" id="node-billing" disabled data-reveal style="--reveal-i: 4;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Facturación y precios</span>
+                  <span class="node-detail" style="display: block;">Caso práctico · 8 min</span>
+                  <span class="node-prereq">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    Requiere: Tecnología y servicios
+                  </span>
+                </span>
+                <span class="node-state-label">Bloqueado</span>
+              </button>
+
+              <button type="button" class="map-node" data-state="locked" id="node-exam-sim" disabled data-reveal style="--reveal-i: 5;">
+                <span class="node-status" aria-hidden="true"></span>
+                <span>
+                  <span class="node-domain">Repaso de los cuatro dominios</span>
+                  <span class="node-detail" style="display: block;">Evaluación diagnóstica · 15 min</span>
+                  <span class="node-prereq">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                    Requiere: Facturación y precios
+                  </span>
+                </span>
+                <span class="node-state-label">Bloqueado</span>
+              </button>
+            </div>
+          </div>
+
+          <aside class="panel stack" data-od-id="map-sidebar" aria-label="Leyenda y detalles de la ruta" data-reveal style="--reveal-i: 2;">
+            <div>
+              <p class="meta" style="margin-bottom: var(--gap-sm);">Leyenda</p>
+              <div class="legend stack" style="gap: var(--gap-sm);">
+                <span class="legend-item"><span class="swatch cyan" aria-hidden="true"></span>En progreso · tu actividad actual</span>
+                <span class="legend-item"><span class="swatch green" aria-hidden="true"></span>Dominado · evidencia demostrada</span>
+                <span class="legend-item"><span class="swatch orange" aria-hidden="true"></span>Brecha · confusión detectada</span>
+                <span class="legend-item"><span class="swatch violet" aria-hidden="true"></span>Nueva práctica · añadida por adaptación</span>
+                <span class="legend-item"><span class="swatch" aria-hidden="true"></span>Sin evaluar · pendiente de diagnóstico</span>
+                <span class="legend-item"><span class="swatch locked" aria-hidden="true"></span>Bloqueado · muestra su prerequisito</span>
+              </div>
+            </div>
+            <hr class="divider">
+            <div>
+              <p class="meta" style="margin-bottom: var(--gap-sm);">Siguiente actividad</p>
+              <p style="margin: 0; font-size: 15px;">IAM vs. KMS: acceso no es cifrado</p>
+              <p class="muted" style="margin: 4px 0 0; font-size: 13px;">Microlección · <span class="num">8 min</span> · con fuente oficial AWS</p>
+            </div>
+            <hr class="divider">
+            <details>
+              <summary class="meta" style="cursor: pointer; min-height: 44px; display: flex; align-items: center;">Plan guardado</summary>
+              <button type="button" class="btn btn-ghost" id="simulate-plan-timeout" style="margin-top: var(--gap-sm);">Mostrar el plan guardado</button>
+            </details>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer">
+    <div class="container row-between">
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>

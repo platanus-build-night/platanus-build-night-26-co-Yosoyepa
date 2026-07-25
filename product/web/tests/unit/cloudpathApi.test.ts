@@ -2,6 +2,8 @@ import { cloudpathApi } from "../../src/api/cloudpath";
 import demoProfileJson from "../../src/contracts/generated/fixtures/demo-profile.json";
 import lessonJson from "../../src/contracts/generated/fixtures/iam-fundamentals-lesson.json";
 import type {
+  AdaptRequest,
+  AdaptResponse,
   LearnerProfile,
   Lesson,
   LessonResponse,
@@ -43,6 +45,58 @@ describe("cloudpathApi", () => {
         nodeId: lesson.nodeId,
       }),
     ).resolves.toEqual(response);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("sends the same anonymous session id with adaptation requests", async () => {
+    window.sessionStorage.setItem(
+      "cloudpath.anonymous-session",
+      "adapt-session-id",
+    );
+    const response: AdaptResponse = {
+      decision: {
+        requestRouteVersion: 1,
+        diagnosis: "Conviene reforzar el concepto.",
+        rationale: "La respuesta incorrecta revela una brecha concreta.",
+        operations: [
+          {
+            type: "reinforce_node",
+            nodeId: lesson.nodeId,
+            masteryDelta: -15,
+          },
+        ],
+      },
+      degraded: false,
+      source: "claude",
+    };
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("x-cloudpath-session")).toBe(
+        "adapt-session-id",
+      );
+      return new Response(JSON.stringify(response), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const body: AdaptRequest = {
+      profile,
+      routeVersion: 1,
+      nodeIds: [lesson.nodeId],
+      attempts: [
+        {
+          nodeId: lesson.nodeId,
+          answer: "Respuesta intencionalmente incorrecta",
+          correct: false,
+          confidence: "high",
+          responseTimeMs: 1_000,
+          hintsUsed: 0,
+          createdAt: "2026-07-25T05:00:00Z",
+        },
+      ],
+    };
+
+    await expect(cloudpathApi.adapt(body)).resolves.toEqual(response);
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrevista con tu mentor · CloudPath</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+  <style>
+    /* ─── refinamiento propio de la pantalla de entrevista ─────────────── */
+    /* Chromatic Waves: pantalla de interacción densa (orbe, transcripción,
+       mapa) → la atmósfera baja a 0.35 para no competir con el orbe */
+    body[data-screen="interview"] { --cw-opacity: 0.35; }
+
+    /* Timer como instrumento de telemetría: pill hairline, mono tabular */
+    body[data-screen="interview"] .kbd-timer {
+      margin: 0;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: color-mix(in oklch, var(--surface) 72%, transparent);
+      font-size: 18px;
+      flex: none;
+    }
+
+    /* Tabs móviles: transición de estado en 140 ms */
+    body[data-screen="interview"] .mobile-tabs button {
+      transition: background var(--ms-hover) var(--ease),
+                  color var(--ms-hover) var(--ease);
+    }
+
+    /* El rail del mentor respira: más aire alrededor del orbe */
+    body[data-screen="interview"] #pane-mentor > .panel:first-child {
+      padding-block: var(--gap-xl);
+    }
+
+    /* El contador de pregunta en fg para leerse como dato, no como ruido */
+    body[data-screen="interview"] .q-progress .num { color: var(--fg); }
+
+    /* Panel de transcripción: jerarquía entre pregunta y respuesta */
+    body[data-screen="interview"] #agent-question { max-width: 34ch; }
+
+    /* El CTA deshabilitado conserva el foco visible si se fuerza por teclado */
+    body[data-screen="interview"] #finish-interview { white-space: nowrap; }
+
+    /* Ajuste fino a 360 px: timer y titular no compiten por la línea */
+    @media (max-width: 560px) {
+      body[data-screen="interview"] .kbd-timer { font-size: 15px; padding: 4px 12px; }
+      body[data-screen="interview"] .interview-layout { gap: var(--gap-md); }
+    }
+  </style>
+</head>
+<body class="bg-interview" data-screen="interview">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html">Mi ruta</a>
+        <a href="cloudpath-microlesson.html">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section" data-od-id="interview" style="padding-top: var(--gap-xl);">
+      <div class="container">
+        <div class="row-between reveal" style="margin-bottom: var(--gap-lg);">
+          <div>
+            <p class="eyebrow">Entrevista inicial</p>
+            <h1 class="h3" style="font-size: var(--fs-title);">Quiero entender cómo aprendes y qué tanto conoces AWS.</h1>
+            <p class="muted" style="margin: 6px 0 0;">Serán menos de cinco minutos. Puedes hablar o escribir; los subtítulos siempre están visibles.</p>
+          </div>
+          <p class="kbd-timer num" id="interview-timer" aria-label="Tiempo de entrevista">00:00</p>
+        </div>
+
+        <div class="mobile-tabs" role="tablist" aria-label="Vista en móvil" data-od-id="mobile-tabs">
+          <button type="button" role="tab" id="tab-mentor" data-tab-target="mentor" aria-controls="pane-mentor" aria-selected="true" tabindex="0">Mentor</button>
+          <button type="button" role="tab" id="tab-ruta" data-tab-target="ruta" aria-controls="pane-ruta" aria-selected="false" tabindex="-1">Mi ruta</button>
+        </div>
+
+        <div class="interview-layout" data-tab="mentor">
+          <!-- ─── rail de voz ─────────────────────────────────────────── -->
+          <div class="mentor-pane stack reveal" id="pane-mentor" role="tabpanel" aria-labelledby="tab-mentor" data-od-id="mentor-pane" style="--d: 90ms;">
+            <div class="panel stack" data-reveal style="--reveal-i: 0; align-items: center; text-align: center;">
+              <div class="orb-wrap">
+                <div class="orb" id="voice-orb" data-state="speaking" data-od-id="voice-orb" role="img" aria-label="Estado del mentor de voz">
+                  <video class="orb-video" data-orb-video="idle" src="orb-idle.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+                  <video class="orb-video" data-orb-video="listening" src="orb-listening.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+                  <video class="orb-video" data-orb-video="speaking" src="orb-speaking.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+                  <video class="orb-video" data-orb-video="interpreting" src="orb-interpreting.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+                </div>
+                <div class="waveform" id="orb-waveform" data-live="false" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <p class="meta" id="orb-status" aria-live="polite">Tu mentor está respondiendo</p>
+              </div>
+              <button type="button" class="icon-btn" id="mic-toggle" data-od-id="mic-toggle" aria-pressed="false" aria-label="Activar micrófono">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              </button>
+            </div>
+
+            <div class="alert" id="voice-error" hidden role="alert" data-od-id="voice-error">
+              <svg class="alert-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>
+              <div>
+                <p id="voice-error-msg">No tenemos acceso al micrófono. Puedes continuar por texto.</p>
+                <div class="alert-actions">
+                  <button type="button" class="btn btn-secondary" id="voice-retry" style="min-height: 40px; padding: 8px 14px;">Intentar de nuevo</button>
+                  <a class="btn btn-ghost" id="voice-error-textpath" href="#text-fallback-input" style="min-height: 40px;">Continuar por texto</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel stack" data-od-id="transcript-panel" aria-live="polite" data-reveal style="--reveal-i: 1;">
+              <div class="row-between">
+                <p class="meta" style="margin: 0;">Pregunta actual</p>
+                <p class="q-progress" aria-label="Progreso de la entrevista">
+                  <span class="q-dots" aria-hidden="true"><span data-dot="0" class="on"></span><span data-dot="1"></span><span data-dot="2"></span></span>
+                  <span class="num" id="question-step">1 / 3</span>
+                </p>
+              </div>
+              <p class="caption-agent" id="agent-question">¿Cuándo quieres presentar el examen y cuánto tiempo puedes estudiar cada semana?</p>
+              <hr class="divider">
+              <p class="caption-user" id="user-transcript">Tu respuesta aparecerá aquí, también como texto.</p>
+            </div>
+
+            <form class="panel stack" id="text-fallback-form" data-od-id="text-fallback" data-reveal style="--reveal-i: 2;">
+              <div class="field">
+                <label for="text-fallback-input">Prefiero escribir</label>
+                <textarea class="textarea" id="text-fallback-input" name="respuesta" placeholder="Escribe tu respuesta y presiona enviar…"></textarea>
+              </div>
+              <button type="submit" class="btn btn-secondary" id="text-fallback-send">Enviar respuesta escrita</button>
+            </form>
+          </div>
+
+          <!-- ─── mapa en construcción ────────────────────────────────── -->
+          <div class="map-pane stack reveal" id="pane-ruta" role="tabpanel" aria-labelledby="tab-ruta" data-od-id="map-pane" style="--d: 180ms;">
+            <div class="panel stack" data-reveal style="--reveal-i: 0;">
+              <div class="row-between">
+                <h2 class="h3">Tu mapa en construcción</h2>
+                <span class="pill cyan">Crece con la entrevista</span>
+              </div>
+              <div class="map-canvas" style="min-height: 300px;">
+                <div class="map-nodes" id="interview-map">
+                  <p class="muted" id="map-hint" style="margin: 0; font-size: 14px;">Cada respuesta agrega dominios y conexiones. El mapa se completa al finalizar la entrevista.</p>
+                </div>
+              </div>
+              <div>
+                <p class="meta" style="margin-bottom: var(--gap-sm);">Señales capturadas <span class="num" id="signal-count"></span></p>
+                <div class="row" id="signal-chips" style="min-height: 36px;" aria-live="polite">
+                  <span class="muted" style="font-size: 13px;">Aún no hay señales.</span>
+                </div>
+              </div>
+              <hr class="divider">
+              <div class="row-between">
+                <p class="muted" style="margin: 0; font-size: 14px;">Con tres respuestas basta para construir la primera versión de tu ruta.</p>
+                <a class="btn btn-primary" id="finish-interview" data-od-id="finish-interview" href="cloudpath-map.html" aria-disabled="true" tabindex="-1">Crear mi ruta</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer" data-reveal>
+    <div class="container row-between">
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>

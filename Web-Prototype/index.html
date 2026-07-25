@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudPath · Tu mentor para AWS Cloud Practitioner</title>
+  <link rel="icon" href="assets/cloudpath-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/cloudpath.css">
+  <link rel="stylesheet" href="styles/polish.css">
+  <style>
+    /* Pulido del launcher — aditivo y escopado a data-screen="launcher".
+       No altera tokens, estructura ni hooks que consuma cloudpath.js. */
+
+    /* Chromatic Waves: atmósfera sobria. El launcher combina hero amplio con
+       una retícula de seis cards, así que queda un punto por debajo del
+       default (0.5) para que los puntos sigan siendo telemetría distante. */
+    body[data-screen="launcher"] { --cw-opacity: 0.45; }
+
+    /* Jerarquía del hero: caja ancha y dos líneas limpias — el salto vive
+       entre las dos cláusulas, nunca a mitad de frase */
+    body[data-screen="launcher"] .hero-center { max-width: 1040px; }
+    body[data-screen="launcher"] .hero h1 {
+      font-size: clamp(30px, 4.4vw, 52px);
+      letter-spacing: -0.022em;
+      text-wrap: balance;
+    }
+    /* Letter swap: la cláusula de adaptación en violeta, siempre en su propia línea */
+    body[data-screen="launcher"] .hero .ls-accent {
+      display: block;
+      color: var(--violet-text);
+    }
+    body[data-screen="launcher"] .hero .lead { text-wrap: pretty; }
+    body[data-screen="launcher"] .hero .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    body[data-screen="launcher"] .hero .eyebrow::before {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: var(--border);
+      flex: none;
+    }
+
+    /* Ritmo vertical: hairline tenue entre secciones, coherente con topnav/pagefoot */
+    body[data-screen="launcher"] main .section + .section {
+      border-top: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+    }
+
+    /* Cards del recorrido: hover de 140 ms con affordance de navegación */
+    body[data-screen="launcher"] .grid-2 .card {
+      position: relative;
+      transition: border-color var(--ms-hover) var(--ease),
+                  transform var(--ms-hover) var(--ease),
+                  background-color var(--ms-hover) var(--ease);
+    }
+    body[data-screen="launcher"] .grid-2 .card::after {
+      content: "→";
+      position: absolute;
+      top: var(--gap-lg);
+      right: var(--gap-lg);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1;
+      color: var(--muted);
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity var(--ms-hover) var(--ease),
+                  transform var(--ms-hover) var(--ease),
+                  color var(--ms-hover) var(--ease);
+    }
+    body[data-screen="launcher"] .grid-2 .card:hover {
+      background: var(--elevated);
+    }
+    body[data-screen="launcher"] .grid-2 .card:hover::after {
+      opacity: 1;
+      transform: translateX(0);
+      color: var(--fg);
+    }
+    body[data-screen="launcher"] .grid-2 .card:active { transform: translateY(0); }
+
+    /* Box del video de onboarding: panel mate con hairline, como el resto
+       de paneles; el video manda y la caption va en telemetría mono */
+    body[data-screen="launcher"] .demo-frame {
+      margin: 0 0 var(--gap-2xl);
+      background: var(--panel-matte);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+      transition: border-color var(--ms-hover) var(--ease);
+    }
+    body[data-screen="launcher"] .demo-frame:hover {
+      border-color: color-mix(in oklch, var(--muted) 55%, transparent);
+    }
+    body[data-screen="launcher"] .demo-video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--bg);
+    }
+    body[data-screen="launcher"] .demo-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--gap-md);
+      padding: var(--gap-sm) var(--gap-md);
+      border-top: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+    }
+
+    /* Telemetría del pie: tracking mono ligeramente más abierto */
+    body[data-screen="launcher"] .pagefoot .meta { letter-spacing: 0.06em; }
+
+    /* Responsive fino a 360 px: sin overflow horizontal */
+    @media (max-width: 480px) {
+      body[data-screen="launcher"] .topnav-inner { flex-wrap: wrap; row-gap: 2px; }
+      body[data-screen="launcher"] .hero { padding-block: clamp(48px, 14vw, 72px); }
+      body[data-screen="launcher"] .hero-cta { display: flex; }
+      body[data-screen="launcher"] .hero-cta .btn { width: 100%; }
+      body[data-screen="launcher"] .grid-2 .card { padding: var(--gap-md); }
+      body[data-screen="launcher"] .grid-2 .card::after {
+        top: var(--gap-md);
+        right: var(--gap-md);
+      }
+    }
+
+    /* Movimiento reducido: sin desplazamientos, solo fades de 150 ms */
+    @media (prefers-reduced-motion: reduce) {
+      body[data-screen="launcher"] .grid-2 .card,
+      body[data-screen="launcher"] .grid-2 .card::after {
+        transition-duration: 150ms;
+      }
+      body[data-screen="launcher"] .grid-2 .card:hover { transform: none; }
+      body[data-screen="launcher"] .grid-2 .card::after { transform: none; }
+    }
+  </style>
+  <script src="scripts/cloudpath.js" defer></script>
+  <script src="scripts/polish.js" defer></script>
+  <script src="scripts/chromatic-waves.js" defer></script>
+</head>
+<body class="bg-landing" data-screen="launcher">
+  <div class="space-bg" aria-hidden="true"></div>
+  <div class="space-grid" aria-hidden="true"></div>
+  <div class="space-particles" aria-hidden="true"></div>
+  <video class="space-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
+    <source src="bg-mission-control.mp4" type="video/mp4">
+  </video>
+
+  <header class="topnav" data-od-id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="index.html" aria-label="CloudPath, inicio">
+        <img src="assets/cloudpath-logo.svg" alt="CloudPath" width="127" height="34">
+      </a>
+      <nav aria-label="Navegación del producto">
+        <a href="cloudpath-map.html">Mi ruta</a>
+        <a href="cloudpath-microlesson.html">Fuentes</a>
+        <a href="https://github.com/cloudpath-dev/cloudpath" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section hero" data-od-id="hero">
+      <div class="container hero-center">
+        <p class="eyebrow" data-reveal style="--reveal-i: 0">Mentor de voz · ruta adaptativa</p>
+        <h1 class="h1" data-reveal data-letter-swap style="--reveal-i: 1"><span class="ls-seg">Habla con tu mentor. </span><span class="ls-seg ls-accent">Obtén una ruta que cambia contigo.</span></h1>
+        <p class="lead" data-reveal style="--reveal-i: 2">CloudPath convierte la incertidumbre frente a la certificación en una ruta visible y adaptativa para AWS Certified Cloud Practitioner.</p>
+        <div class="hero-cta" data-reveal style="--reveal-i: 3">
+          <a class="btn btn-primary" id="start-demo" href="cloudpath-landing.html">Comenzar</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" data-od-id="demo-path">
+      <div class="container">
+        <div style="margin-bottom: var(--gap-lg);" data-reveal>
+          <p class="eyebrow">El recorrido</p>
+          <h2 class="h2">Un solo camino, paso a paso.</h2>
+        </div>
+
+        <figure class="demo-frame" data-reveal>
+          <video class="demo-video" src="cloudpath-onboarding.mp4" poster="assets/cloudpath-onboarding-poster.jpg" controls playsinline preload="metadata" aria-label="Video de introducción a CloudPath"></video>
+          <figcaption class="demo-caption">
+            <span class="meta">Mira cómo funciona · recorrido completo</span>
+            <span class="meta num">00:26</span>
+          </figcaption>
+        </figure>
+
+        <div class="grid-2">
+          <a class="card" id="link-landing" href="cloudpath-landing.html" data-od-id="card-landing" data-reveal style="--reveal-i: 0">
+            <p class="meta">01 · Inicio</p>
+            <h3 class="h3" style="margin: 6px 0;">Empieza con tu certificación</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">AWS Certified Cloud Practitioner disponible hoy. La entrevista inicial dura menos de cinco minutos.</p>
+          </a>
+          <a class="card" id="link-interview" href="cloudpath-interview.html" data-od-id="card-interview" data-reveal style="--reveal-i: 1">
+            <p class="meta">02 · Entrevista por voz</p>
+            <h3 class="h3" style="margin: 6px 0;">El mentor escucha y el mapa crece</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">Habla con el mentor: con cada respuesta tu mapa toma forma. Subtítulos siempre visibles y texto como alternativa.</p>
+          </a>
+          <a class="card" id="link-map" href="cloudpath-map.html" data-od-id="card-map" data-reveal style="--reveal-i: 2">
+            <p class="meta">03 · Mapa de aprendizaje</p>
+            <h3 class="h3" style="margin: 6px 0;">Tu ruta a Cloud Practitioner</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">Dominios ordenados por prerequisitos, tu estado en cada uno y el siguiente paso siempre claro.</p>
+          </a>
+          <a class="card" id="link-microlesson" href="cloudpath-microlesson.html" data-od-id="card-microlesson" data-reveal style="--reveal-i: 3">
+            <p class="meta">04 · Microlección con fuente</p>
+            <h3 class="h3" style="margin: 6px 0;">IAM vs. KMS: acceso no es cifrado</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">Lecciones cortas que contrastan ideas, con fuente oficial de AWS y fecha de consulta.</p>
+          </a>
+          <a class="card" id="link-assessment" href="cloudpath-assessment.html" data-od-id="card-assessment" data-reveal style="--reveal-i: 4">
+            <p class="meta">05 · Evaluación y confianza</p>
+            <h3 class="h3" style="margin: 6px 0;">Demuestra y declara tu duda</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">Responde, declara cuánta confianza tienes y recibe retroalimentación inmediata.</p>
+          </a>
+          <a class="card" id="link-recalibrated" href="cloudpath-recalibrated.html" data-od-id="card-recalibrated" data-reveal style="--reveal-i: 5">
+            <p class="meta">06 · Ruta recalibrada</p>
+            <h3 class="h3" style="margin: 6px 0;">La adaptación, explicada</h3>
+            <p class="muted" style="margin: 0; font-size: 15px;">Cuando tu ruta cambia, ves la versión anterior y la nueva con la razón exacta del cambio.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pagefoot" data-od-id="footer" data-reveal>
+    <div class="container row-between">
+      <span>© <span id="year" class="num">2026</span> CloudPath</span>
+      <span class="meta">AWS Certified Cloud Practitioner</span>
+    </div>
+  </footer>
+</body>
+</html>
