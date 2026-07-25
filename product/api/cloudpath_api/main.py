@@ -63,6 +63,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "environment": settings.environment,
             "demo_mode": settings.demo_mode,
             "claude": settings.claude_configured,
+            "minimax": settings.minimax_configured,
             "gemini": settings.gemini_configured,
             "aws_mcp": settings.aws_mcp_configured,
             "routes": len(feature_routers()),

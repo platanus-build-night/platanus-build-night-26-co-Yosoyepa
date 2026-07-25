@@ -13,7 +13,7 @@ exposes only `/api`; the allowed origin is configuration
 | Route | Purpose | Degraded path |
 | --- | --- | --- |
 | `POST /api/voice/token` | Single-use, short-lived Gemini Live `v1beta` token restricted to the current model and audio configuration | Text interview |
-| `POST /api/profile` | Transcript and answers to one validated Claude route built only from curated blueprint IDs | Deterministic profile and route from the answers |
+| `POST /api/profile` | Transcript and answers to one validated route built only from curated blueprint IDs | Claude → MiniMax → deterministic |
 | `POST /api/lesson` | Micro-lesson with official AWS `SourceRef[]` | Curated local catalog |
 | `POST /api/adapt` | Pedagogical `AdaptationDecision` limited to five operations | Deterministic matrix only |
 | `GET /api/health` | Availability and per-provider state | Always answers |
@@ -40,7 +40,8 @@ Configure these values on the Railway service:
 ```text
 CLOUDPATH_ENVIRONMENT=production
 CLOUDPATH_GEMINI_API_KEY=<secret>
-CLOUDPATH_ANTHROPIC_API_KEY=<secret>
+CLAUDE_API_KEY=<secret>
+MINI_MAX_API_KEY=<secret>
 CLOUDPATH_ALLOWED_ORIGINS=["https://<frontend-domain>.vercel.app"]
 ```
 
@@ -74,6 +75,6 @@ The token route requires an allowlisted `Origin`, returns `Cache-Control:
 no-store`, allows one mint per browser session, and has an atomic process-wide
 cap. Those are demo-scale defenses, not authentication or a durable monetary
 limit: deploy with one worker and a provider-side spend cap. The configured
-session budget permits one Claude profile route, while the separate
-three-call Claude allowance remains reserved for later adaptive features.
-AWS Knowledge MCP remains capped at two queries.
+session budget permits one Claude profile route and one separately capped
+MiniMax fallback route, while the three-call Claude allowance remains reserved
+for later adaptive features. AWS Knowledge MCP remains capped at two queries.

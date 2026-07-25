@@ -16,6 +16,8 @@ from cloudpath_api.session import (
     BudgetKind,
     GlobalClaudeProfileBudget,
     GlobalClaudeProfileBudgetExceeded,
+    GlobalMiniMaxProfileBudget,
+    GlobalMiniMaxProfileBudgetExceeded,
     SESSION_HEADER,
     GlobalBudgetExceeded,
     GlobalVoiceBudget,
@@ -178,6 +180,40 @@ def test_global_claude_profile_cap_is_atomic_under_concurrency() -> None:
         try:
             budget.spend()
         except GlobalClaudeProfileBudgetExceeded:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        accepted = list(pool.map(try_spend, range(100)))
+
+    assert sum(accepted) == 7
+    assert budget.remaining() == 0
+
+
+def test_same_session_minimax_profile_cap_is_atomic_under_concurrency() -> None:
+    tracker = SessionBudgetTracker(SessionBudget(max_minimax_profile_calls=1))
+
+    def try_spend(_: int) -> bool:
+        try:
+            tracker.spend("same-session", BudgetKind.MINIMAX_PROFILE)
+        except BudgetExceeded:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        accepted = list(pool.map(try_spend, range(100)))
+
+    assert sum(accepted) == 1
+    assert tracker.remaining("same-session", BudgetKind.MINIMAX_PROFILE) == 0
+
+
+def test_global_minimax_profile_cap_is_atomic_under_concurrency() -> None:
+    budget = GlobalMiniMaxProfileBudget(limit=7)
+
+    def try_spend(_: int) -> bool:
+        try:
+            budget.spend()
+        except GlobalMiniMaxProfileBudgetExceeded:
             return False
         return True
 

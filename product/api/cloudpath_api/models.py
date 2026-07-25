@@ -76,6 +76,7 @@ class Confidence(StrEnum):
 class ProviderName(StrEnum):
     GEMINI_LIVE = "gemini_live"
     CLAUDE = "claude"
+    MINIMAX = "minimax"
     AWS_KNOWLEDGE_MCP = "aws_knowledge_mcp"
 
 
@@ -237,7 +238,7 @@ class ProfileResponse(Contract):
     profile: LearnerProfile
     route: RouteState
     degraded: bool
-    source: Literal["claude", "deterministic"]
+    source: Literal["claude", "minimax", "deterministic"]
 
 
 class VoiceTokenResponse(Contract):

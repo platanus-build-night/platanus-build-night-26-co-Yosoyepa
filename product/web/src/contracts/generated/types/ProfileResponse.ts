@@ -67,7 +67,7 @@ export type Url = string;
 export type NodeStatus = "locked" | "available" | "in_progress" | "mastered" | "needs_review";
 export type Title1 = string;
 export type Routeversion = number;
-export type Source1 = "claude" | "deterministic";
+export type Source1 = "claude" | "minimax" | "deterministic";
 
 export interface ProfileResponse {
   degraded: Degraded;

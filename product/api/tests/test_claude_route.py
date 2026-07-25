@@ -9,6 +9,7 @@ import pytest
 
 from cloudpath_api.config import ProviderTimeouts, Settings
 from cloudpath_api.models import ProfileRequest
+from cloudpath_api.providers import claude
 from cloudpath_api.providers.claude import generate_claude_route_plan
 from cloudpath_api.services.claude_route import (
     ClaudeRoutePlan,
@@ -76,9 +77,17 @@ class FakeMessages:
         self.plan = plan
         self.calls: list[dict] = []
 
-    async def parse(self, **kwargs):
+    async def create(self, **kwargs):
         self.calls.append(kwargs)
-        return SimpleNamespace(parsed_output=self.plan)
+        return SimpleNamespace(
+            content=[
+                SimpleNamespace(
+                    type="tool_use",
+                    name=claude.SUBMIT_ROUTE_PLAN_TOOL,
+                    input=self.plan.model_dump(mode="json"),
+                )
+            ]
+        )
 
 
 async def test_provider_uses_one_structured_request(
@@ -95,14 +104,20 @@ async def test_provider_uses_one_structured_request(
     assert outcome.value == _plan()
     assert outcome.attempts == 1
     assert len(messages.calls) == 1
-    assert messages.calls[0]["output_format"] is ClaudeRoutePlan
+    call = messages.calls[0]
+    assert call["tools"][0]["input_schema"] == ClaudeRoutePlan.model_json_schema()
+    assert call["tool_choice"] == {
+        "type": "tool",
+        "name": "submit_route_plan",
+        "disable_parallel_tool_use": True,
+    }
 
 
 async def test_provider_timeout_is_not_retried(live_settings: Settings) -> None:
     calls = 0
 
     class SlowMessages:
-        async def parse(self, **kwargs):
+        async def create(self, **kwargs):
             nonlocal calls
             calls += 1
             await asyncio.sleep(1)

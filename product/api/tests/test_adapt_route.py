@@ -11,6 +11,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from cloudpath_api.config import Settings
+from cloudpath_api.deps import install_app_state
 from cloudpath_api.routes.adapt import router as adapt_router
 from cloudpath_api.routes.lesson import router as lesson_router
 from cloudpath_api.routes.profile import router as profile_router
@@ -19,6 +21,7 @@ from cloudpath_api.store import load_demo_attempt
 
 def _client() -> TestClient:
     app = FastAPI()
+    install_app_state(app, Settings(_env_file=None, demo_mode=True))
     for router in (profile_router, lesson_router, adapt_router):
         app.include_router(router, prefix="/api")
     return TestClient(app)

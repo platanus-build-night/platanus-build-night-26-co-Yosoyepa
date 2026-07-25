@@ -1,4 +1,5 @@
 import type {
+  AdaptResponse,
   AdaptationDecision,
   Attempt,
   InterviewAnswer,
@@ -24,7 +25,9 @@ export interface AppliedAdaptation {
   decision: AdaptationDecision;
   routeBefore: RouteState;
   routeAfter: RouteState;
-  source: "claude" | "deterministic";
+  // Intentionally tied to AdaptResponse: MiniMax is a profile-route fallback,
+  // not an adaptation provider.
+  source: AdaptResponse["source"];
   degraded: boolean;
 }
 

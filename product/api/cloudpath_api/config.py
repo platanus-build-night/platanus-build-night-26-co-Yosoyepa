@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -63,6 +63,10 @@ class SessionBudget(BaseModel):
     # The browser controls its anonymous session id, so per-session limits are
     # backed by one process-wide ceiling for demo-scale spend protection.
     max_claude_profile_calls_global: int = 25
+    # MiniMax is an alternative profile-route planner with the same bounded
+    # cost envelope as Claude. It never shares Claude's counter.
+    max_minimax_profile_calls: int = 1
+    max_minimax_profile_calls_global: int = 25
     max_claude_calls: int = 3
     max_mcp_queries: int = 2
     ttl_seconds: int = 3600
@@ -77,7 +81,11 @@ class Settings(BaseSettings):
         env_file=(REPO_ROOT / ".env", API_DIR / ".env"),
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
+        # A blank legacy CLOUDPATH_* variable must not mask a populated
+        # provider-native alias such as CLAUDE_API_KEY or MINI_MAX_API_KEY.
+        env_ignore_empty=True,
         extra="ignore",
+        populate_by_name=True,
     )
 
     environment: Literal["local", "production"] = "local"
@@ -95,8 +103,24 @@ class Settings(BaseSettings):
 
     max_body_bytes: int = 64_000
 
-    anthropic_api_key: str | None = None
+    anthropic_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "CLOUDPATH_ANTHROPIC_API_KEY",
+            "CLAUDE_API_KEY",
+        ),
+    )
     anthropic_model: str = "claude-sonnet-5"
+
+    minimax_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "CLOUDPATH_MINIMAX_API_KEY",
+            "MINI_MAX_API_KEY",
+        ),
+    )
+    minimax_model: str = "MiniMax-M3"
+    minimax_base_url: str = "https://api.minimax.io/anthropic"
 
     gemini_api_key: str | None = None
     # `gemini-live-2.5-flash-preview` was retired; this is the current Live
@@ -115,6 +139,10 @@ class Settings(BaseSettings):
     @property
     def gemini_configured(self) -> bool:
         return bool(self.gemini_api_key) and not self.demo_mode
+
+    @property
+    def minimax_configured(self) -> bool:
+        return bool(self.minimax_api_key) and not self.demo_mode
 
     @property
     def aws_mcp_configured(self) -> bool:

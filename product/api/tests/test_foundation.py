@@ -42,13 +42,61 @@ def build_app(settings: Settings) -> FastAPI:
 
 
 def test_current_model_defaults() -> None:
-    settings = Settings()
+    settings = Settings(_env_file=None)
     assert settings.anthropic_model == "claude-sonnet-5"
+    assert settings.minimax_model == "MiniMax-M3"
+    assert settings.minimax_base_url == "https://api.minimax.io/anthropic"
     assert settings.gemini_live_model == "gemini-3.1-flash-live-preview"
     assert settings.budget.max_voice_sessions == 1
     assert settings.budget.max_voice_tokens_global == 25
     assert settings.budget.max_claude_profile_calls == 1
     assert settings.budget.max_claude_profile_calls_global == 25
+    assert settings.budget.max_minimax_profile_calls == 1
+    assert settings.budget.max_minimax_profile_calls_global == 25
+
+
+def test_provider_key_aliases_load_with_env_files_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CLOUDPATH_ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("CLOUDPATH_MINIMAX_API_KEY", raising=False)
+    monkeypatch.setenv("CLAUDE_API_KEY", "claude-alias-test-key")
+    monkeypatch.setenv("MINI_MAX_API_KEY", "minimax-alias-test-key")
+
+    settings = Settings(_env_file=None, demo_mode=False)
+
+    assert settings.anthropic_api_key == "claude-alias-test-key"
+    assert settings.minimax_api_key == "minimax-alias-test-key"
+    assert settings.claude_configured is True
+    assert settings.minimax_configured is True
+
+
+def test_blank_cloudpath_keys_do_not_mask_provider_aliases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CLOUDPATH_ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("CLOUDPATH_MINIMAX_API_KEY", "")
+    monkeypatch.setenv("CLAUDE_API_KEY", "claude-alias-test-key")
+    monkeypatch.setenv("MINI_MAX_API_KEY", "minimax-alias-test-key")
+
+    settings = Settings(_env_file=None, demo_mode=False)
+
+    assert settings.anthropic_api_key == "claude-alias-test-key"
+    assert settings.minimax_api_key == "minimax-alias-test-key"
+
+
+def test_cloudpath_provider_key_names_remain_supported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CLAUDE_API_KEY", raising=False)
+    monkeypatch.delenv("MINI_MAX_API_KEY", raising=False)
+    monkeypatch.setenv("CLOUDPATH_ANTHROPIC_API_KEY", "cloudpath-claude-test-key")
+    monkeypatch.setenv("CLOUDPATH_MINIMAX_API_KEY", "cloudpath-minimax-test-key")
+
+    settings = Settings(_env_file=None, demo_mode=False)
+
+    assert settings.anthropic_api_key == "cloudpath-claude-test-key"
+    assert settings.minimax_api_key == "cloudpath-minimax-test-key"
 
 
 # --- health -----------------------------------------------------------------
@@ -73,6 +121,7 @@ def test_health_reports_configuration_without_outbound_calls(
     assert states == {
         "gemini_live": "not_configured",
         "claude": "not_configured",
+        "minimax": "not_configured",
         "aws_knowledge_mcp": "not_configured",
     }
 
@@ -80,7 +129,8 @@ def test_health_reports_configuration_without_outbound_calls(
 def test_health_reports_ready_when_providers_are_configured(
     live_settings: Settings,
 ) -> None:
-    with TestClient(build_app(live_settings)) as client:
+    isolated = live_settings.model_copy(update={"minimax_api_key": None})
+    with TestClient(build_app(isolated)) as client:
         response = client.get("/api/health")
 
     assert response.status_code == 200
@@ -88,10 +138,29 @@ def test_health_reports_ready_when_providers_are_configured(
     assert states == {
         "gemini_live": "ready",
         "claude": "ready",
+        "minimax": "not_configured",
         "aws_knowledge_mcp": "ready",
     }
     assert live_settings.gemini_api_key not in response.text
     assert live_settings.anthropic_api_key not in response.text
+
+
+def test_health_reports_minimax_ready_without_exposing_its_key() -> None:
+    key = "minimax-health-test-key"
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        minimax_api_key=key,
+        allowed_origins=[ALLOWED_ORIGIN],
+    )
+
+    with TestClient(build_app(settings)) as client:
+        response = client.get("/api/health")
+
+    assert response.status_code == 200
+    states = {p["provider"]: p["state"] for p in response.json()["providers"]}
+    assert states["minimax"] == "ready"
+    assert key not in response.text
 
 
 # --- bounded body middleware -------------------------------------------------

@@ -5,6 +5,7 @@
       "enum": [
         "gemini_live",
         "claude",
+        "minimax",
         "aws_knowledge_mcp"
       ],
       "title": "ProviderName",

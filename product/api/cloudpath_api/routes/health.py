@@ -53,6 +53,10 @@ async def health(settings: SettingsDep) -> HealthResponse:
                 state=_state(settings.claude_configured),
             ),
             ProviderStatus(
+                provider=ProviderName.MINIMAX,
+                state=_state(settings.minimax_configured),
+            ),
+            ProviderStatus(
                 provider=ProviderName.AWS_KNOWLEDGE_MCP,
                 state=_state(settings.aws_mcp_configured),
             ),

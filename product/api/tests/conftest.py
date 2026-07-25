@@ -25,6 +25,7 @@ def demo_settings() -> Settings:
         environment="local",
         demo_mode=True,
         anthropic_api_key=None,
+        minimax_api_key=None,
         gemini_api_key=None,
         allowed_origins=["http://localhost:5173"],
     )
@@ -37,6 +38,7 @@ def live_settings() -> Settings:
         environment="local",
         demo_mode=False,
         anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key=None,
         gemini_api_key="test-only-not-a-real-key",
         allowed_origins=["http://localhost:5173"],
     )

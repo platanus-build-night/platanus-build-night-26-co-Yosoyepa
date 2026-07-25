@@ -1,7 +1,8 @@
 """Per-session provider budget.
 
-The spec caps one session at six interview questions, one Claude profile route,
-three later Claude adaptation calls, and two AWS Knowledge MCP queries. The
+The spec caps one session at six interview questions, one Claude profile
+attempt, one separately-budgeted MiniMax profile fallback, three later Claude
+adaptation calls, and two AWS Knowledge MCP queries. The
 backend is stateless and has no database, so the counters live in memory keyed
 by an anonymous session id supplied by the browser. That is enough to protect
 the USD 10 budget for a demo-scale deployment; it deliberately does not survive
@@ -24,6 +25,7 @@ class BudgetKind(StrEnum):
     INTERVIEW_QUESTION = "interview_question"
     VOICE_SESSION = "voice_session"
     CLAUDE_PROFILE = "claude_profile"
+    MINIMAX_PROFILE = "minimax_profile"
     CLAUDE_CALL = "claude_call"
     MCP_QUERY = "mcp_query"
 
@@ -56,6 +58,7 @@ class SessionBudgetTracker:
             BudgetKind.INTERVIEW_QUESTION: self._budget.max_interview_questions,
             BudgetKind.VOICE_SESSION: self._budget.max_voice_sessions,
             BudgetKind.CLAUDE_PROFILE: self._budget.max_claude_profile_calls,
+            BudgetKind.MINIMAX_PROFILE: self._budget.max_minimax_profile_calls,
             BudgetKind.CLAUDE_CALL: self._budget.max_claude_calls,
             BudgetKind.MCP_QUERY: self._budget.max_mcp_queries,
         }[kind]
@@ -171,6 +174,42 @@ class GlobalClaudeProfileBudget:
         with self._lock:
             if self._used + amount > self._limit:
                 raise GlobalClaudeProfileBudgetExceeded(self._limit)
+            self._used += amount
+            return self._limit - self._used
+
+    def reset(self) -> None:
+        with self._lock:
+            self._used = 0
+
+
+class GlobalMiniMaxProfileBudgetExceeded(Exception):
+    """The process-wide MiniMax profile-route cap is spent."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"global MiniMax profile budget exhausted (limit {limit})")
+        self.limit = limit
+
+
+class GlobalMiniMaxProfileBudget:
+    """Atomic process-wide MiniMax cap that session-id rotation cannot bypass."""
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._lock = Lock()
+        self._used = 0
+
+    @property
+    def limit(self) -> int:
+        return self._limit
+
+    def remaining(self) -> int:
+        with self._lock:
+            return max(0, self._limit - self._used)
+
+    def spend(self, amount: int = 1) -> int:
+        with self._lock:
+            if self._used + amount > self._limit:
+                raise GlobalMiniMaxProfileBudgetExceeded(self._limit)
             self._used += amount
             return self._limit - self._used
 

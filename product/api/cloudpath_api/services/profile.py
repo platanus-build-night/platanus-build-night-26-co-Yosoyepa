@@ -1,11 +1,8 @@
-"""Deterministic learner profile and initial route.
+"""Provider-enriched learner profile and initial route.
 
-The cloud path (Claude) is an enrichment, never a requirement: when it is
-absent, times out, or returns something invalid, this module builds the same
-`LearnerProfile` + `RouteState` pair from the written interview answers alone.
-Answers arrive as free text from the interview UI, so every value is parsed
-defensively — anything unparseable falls back to the safe default instead of
-failing the request.
+Claude and MiniMax are optional enrichments, never requirements. Claude gets
+the first attempt; MiniMax gets one attempt only when Claude did not yield a
+usable hydrated route. The deterministic path remains the final fallback.
 """
 
 from __future__ import annotations
@@ -24,6 +21,7 @@ from cloudpath_api.models import (
 )
 from cloudpath_api.providers.base import ProviderOutcome
 from cloudpath_api.providers.claude import generate_claude_route_plan
+from cloudpath_api.providers.minimax import generate_minimax_route_plan
 from cloudpath_api.services.claude_route import (
     ClaudeRoutePlan,
     InvalidClaudeRoutePlan,
@@ -112,31 +110,21 @@ RoutePlanner = Callable[
     [Settings, ProfileRequest, Blueprint],
     Awaitable[ProviderOutcome[ClaudeRoutePlan]],
 ]
+ProviderAllowance = Callable[[], bool]
 
 
-async def build_profile_response(
-    request: ProfileRequest,
+def _deny_provider() -> bool:
+    return False
+
+
+def _hydrate_provider_plan(
+    plan: ClaudeRoutePlan,
+    profile: LearnerProfile,
+    blueprint: Blueprint,
     *,
-    settings: Settings,
-    allow_claude: bool,
-    planner: RoutePlanner = generate_claude_route_plan,
-) -> ProfileResponse:
-    """Return one validated Claude route or the deterministic fallback."""
-    profile = deterministic_profile(request)
-    fallback = ProfileResponse(
-        profile=profile,
-        route=deterministic_route(profile),
-        degraded=True,
-        source="deterministic",
-    )
-    if not allow_claude or not settings.claude_configured:
-        return fallback
-
-    blueprint = load_blueprint()
-    outcome = await planner(settings, request, blueprint)
-    if outcome.value is None:
-        return fallback
-    plan = outcome.value
+    source: ProviderName,
+) -> ProfileResponse | None:
+    """Hydrate one provider plan, returning None when it is locally invalid."""
     try:
         enriched_profile = profile.model_copy(
             update={
@@ -152,10 +140,56 @@ async def build_profile_response(
             load_source_catalog(),
         )
     except InvalidClaudeRoutePlan:
-        return fallback
+        return None
     return ProfileResponse(
         profile=enriched_profile,
         route=route,
         degraded=False,
-        source=ProviderName.CLAUDE.value,
+        source=source.value,
     )
+
+
+async def build_profile_response(
+    request: ProfileRequest,
+    *,
+    settings: Settings,
+    allow_claude: bool,
+    allow_minimax: ProviderAllowance = _deny_provider,
+    claude_planner: RoutePlanner = generate_claude_route_plan,
+    minimax_planner: RoutePlanner = generate_minimax_route_plan,
+) -> ProfileResponse:
+    """Return the first usable provider route or the deterministic fallback."""
+    profile = deterministic_profile(request)
+    fallback = ProfileResponse(
+        profile=profile,
+        route=deterministic_route(profile),
+        degraded=True,
+        source="deterministic",
+    )
+
+    blueprint = load_blueprint()
+    if allow_claude and settings.claude_configured:
+        claude_outcome = await claude_planner(settings, request, blueprint)
+        if claude_outcome.value is not None:
+            response = _hydrate_provider_plan(
+                claude_outcome.value,
+                profile,
+                blueprint,
+                source=ProviderName.CLAUDE,
+            )
+            if response is not None:
+                return response
+
+    if settings.minimax_configured and allow_minimax():
+        minimax_outcome = await minimax_planner(settings, request, blueprint)
+        if minimax_outcome.value is not None:
+            response = _hydrate_provider_plan(
+                minimax_outcome.value,
+                profile,
+                blueprint,
+                source=ProviderName.MINIMAX,
+            )
+            if response is not None:
+                return response
+
+    return fallback

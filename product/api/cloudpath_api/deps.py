@@ -1,6 +1,6 @@
 """FastAPI dependencies shared by every route.
 
-Settings and both budget trackers are app-scoped: they live on
+Settings and all budget trackers are app-scoped: they live on
 `request.app.state`, never in module-level singletons. Two `create_app`
 instances (production app, test app, another slice's app) therefore get fully
 isolated settings and counters; spending in one app cannot be observed from
@@ -22,6 +22,7 @@ from cloudpath_api.session import (
     BudgetKind,
     GlobalBudgetExceeded,
     GlobalClaudeProfileBudget,
+    GlobalMiniMaxProfileBudget,
     GlobalVoiceBudget,
     SessionBudgetTracker,
 )
@@ -41,6 +42,9 @@ def install_app_state(app: FastAPI, settings: Settings) -> None:
     )
     app.state.global_claude_profile_budget = GlobalClaudeProfileBudget(
         settings.budget.max_claude_profile_calls_global
+    )
+    app.state.global_minimax_profile_budget = GlobalMiniMaxProfileBudget(
+        settings.budget.max_minimax_profile_calls_global
     )
 
 
@@ -101,6 +105,18 @@ def get_global_claude_profile_budget(
     return budget
 
 
+def get_global_minimax_profile_budget(
+    request: Request, settings: SettingsDep
+) -> GlobalMiniMaxProfileBudget:
+    budget = getattr(request.app.state, "global_minimax_profile_budget", None)
+    if budget is None:
+        budget = GlobalMiniMaxProfileBudget(
+            settings.budget.max_minimax_profile_calls_global
+        )
+        request.app.state.global_minimax_profile_budget = budget
+    return budget
+
+
 async def get_session_id(
     session_id: Annotated[str | None, Header(alias=SESSION_HEADER)] = None,
 ) -> str:
@@ -121,6 +137,10 @@ GlobalBudgetDep = Annotated[GlobalVoiceBudget, Depends(get_global_voice_budget)]
 GlobalClaudeProfileBudgetDep = Annotated[
     GlobalClaudeProfileBudget,
     Depends(get_global_claude_profile_budget),
+]
+GlobalMiniMaxProfileBudgetDep = Annotated[
+    GlobalMiniMaxProfileBudget,
+    Depends(get_global_minimax_profile_budget),
 ]
 SessionIdDep = Annotated[str, Depends(get_session_id)]
 
