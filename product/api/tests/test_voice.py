@@ -106,7 +106,7 @@ def test_successful_mint_returns_locked_model_and_future_expiry(
 def test_request_body_locks_model_via_bidi_generate_content_setup(
     live_settings: Settings,
 ) -> None:
-    """Compatible `v1beta` shape: the full setup locks the session server-side."""
+    """Assert the accepted wire shape, not the SDK's public input vocabulary."""
     payload = gemini._build_auth_token_request(live_settings, datetime.now(tz=UTC))
 
     assert "fieldMask" not in payload

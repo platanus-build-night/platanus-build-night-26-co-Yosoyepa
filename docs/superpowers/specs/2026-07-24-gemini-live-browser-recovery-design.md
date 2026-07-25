@@ -23,7 +23,9 @@ The current implementation cannot distinguish these cases in the browser:
 and discards the `ErrorEvent` and `CloseEvent` metadata. The backend also uses
 the compatibility-era `bidiGenerateContentSetup` token field. The current
 Gemini documentation specifies `liveConnectConstraints` for constrained
-ephemeral tokens on Live API `v1beta`.
+ephemeral tokens. Token minting remains on `v1beta`; the installed
+`@google/genai` 2.13.0 browser client must connect through its constrained
+`v1alpha` WebSocket path.
 
 The isolated `POST /api/lesson` 404 is separate: the visual map currently lets
 the learner open route nodes for which the MVP has no lesson fixture.

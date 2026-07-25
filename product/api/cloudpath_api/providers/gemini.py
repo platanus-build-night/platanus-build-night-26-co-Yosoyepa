@@ -22,9 +22,12 @@ Request shape is VERIFIED against the official guide
     field and HTTP 200 for `bidiGenerateContentSetup`, so the compatible
     `bidiGenerateContentSetup` representation is what we send. The newer
     field is not claimed retired; migration is tracked until the real
-    service accepts it.
-  - The minted token is the `name` field of the response, and the browser
-    uses it as its Live API key against API version `v1beta` only.
+    service accepts it. This is also the wire representation emitted by
+    `@google/genai` 2.13.0 after its public `liveConnectConstraints` input is
+    transformed for the Gemini Developer API.
+  - The minted token is the `name` field of the response. `@google/genai`
+    2.13.0 currently routes `auth_tokens/*` through its constrained Live
+    WebSocket on `v1alpha`, even though minting remains on `v1beta`.
 
 The security-critical detail: the token is locked to the
 `bidiGenerateContentSetup` sent here. Model, response modality, system

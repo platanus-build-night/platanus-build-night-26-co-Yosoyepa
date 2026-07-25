@@ -63,4 +63,12 @@ describe("InterviewPanel", () => {
     );
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
   });
+
+  it("explains that microphone permission happens before provider connection", () => {
+    render(<InterviewPanel {...baseProps} status="requesting-token" />);
+
+    expect(
+      screen.getByText(/solo después prepararemos la conexión/i),
+    ).toBeVisible();
+  });
 });

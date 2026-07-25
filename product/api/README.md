@@ -22,9 +22,11 @@ The provisioning adapter uses `bidiGenerateContentSetup`, which the real Free
 Tier `v1beta/auth_tokens` service currently accepts for a fully constrained
 token. Google's newer `liveConnectConstraints` guide shape returned
 `INVALID_ARGUMENT` during the 2026-07-24 smoke and is not attempted on every
-mint. This MVP uses one uninterrupted voice connection and falls back to the
-written interview if it drops; resumable sessions remain a later partial
-`fieldMask` WebSocket spike.
+mint. `@google/genai` 2.13.0 exposes `liveConnectConstraints` to SDK callers
+but converts it to this same `bidiGenerateContentSetup` wire field for the
+Gemini Developer API. This MVP uses one uninterrupted voice connection and
+falls back to the written interview if it drops; resumable sessions remain a
+later partial `fieldMask` WebSocket spike.
 
 ## Commands
 

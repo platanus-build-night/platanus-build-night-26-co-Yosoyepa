@@ -39,6 +39,12 @@ export function InterviewPanel({
   onFinishVoice,
 }: InterviewPanelProps) {
   const written = status === "text";
+  const voiceGuidance =
+    status === "requesting-token"
+      ? "Esperando permiso del micrófono. Solo después prepararemos la conexión."
+      : status === "connecting"
+        ? "Micrófono listo. Estamos conectando con tu mentor."
+        : "Habla con naturalidad. El mentor hará como máximo seis preguntas.";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -114,7 +120,7 @@ export function InterviewPanel({
           <div className="voice-session">
             <VoiceOrb status={status} />
             <p className="voice-guidance">
-              Habla con naturalidad. El mentor hará como máximo seis preguntas.
+              {voiceGuidance}
             </p>
             <button
               className="button button-primary"

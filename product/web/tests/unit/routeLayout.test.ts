@@ -95,13 +95,23 @@ describe("layoutRoute", () => {
 });
 
 describe("isNodeOpenable", () => {
-  it("opens active, available, in-progress and review nodes only", () => {
-    const locked = node({ id: "n", status: "locked" });
-    const mastered = node({ id: "n", status: "mastered" });
-    const available = node({ id: "n", status: "available" });
+  it("opens active, available, in-progress and review MVP lessons only", () => {
+    const id = "security-iam-fundamentals";
+    const locked = node({ id, status: "locked" });
+    const mastered = node({ id, status: "mastered" });
+    const available = node({ id, status: "available" });
     expect(isNodeOpenable(locked, null)).toBe(false);
     expect(isNodeOpenable(mastered, null)).toBe(false);
     expect(isNodeOpenable(available, null)).toBe(true);
-    expect(isNodeOpenable(locked, "n")).toBe(true);
+    expect(isNodeOpenable(locked, id)).toBe(true);
+  });
+
+  it("does not link route nodes without MVP lesson content", () => {
+    const unsupported = node({
+      id: "cloud-pricing-basics",
+      status: "available",
+    });
+    expect(isNodeOpenable(unsupported, null)).toBe(false);
+    expect(isNodeOpenable(unsupported, unsupported.id)).toBe(false);
   });
 });
