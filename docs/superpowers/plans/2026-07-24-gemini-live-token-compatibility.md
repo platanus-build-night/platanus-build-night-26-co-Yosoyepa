@@ -24,8 +24,12 @@ verification harness, Gemini Live API `v1beta`.
 - Keep `uses: 1`, a 120-second new-session window and a 10-minute absolute
   token expiry.
 - Supply the complete server-controlled setup without `fieldMask`.
-- Lock the model, `AUDIO` response modality, interview instruction, session
-  resumption and input/output transcription in `bidiGenerateContentSetup`.
+- Lock the model, `AUDIO` response modality, interview instruction and
+  input/output transcription in `bidiGenerateContentSetup`.
+- Omit `sessionResumption` in this fully constrained MVP. A dropped browser
+  connection degrades to the written interview.
+- Defer resumable sessions to a separate partial-`fieldMask` spike with a real
+  WebSocket disconnect/resume test.
 - Keep one provider attempt with the existing 10-second hard timeout.
 - Never print `.env`, the API key, the minted token or provider response bodies.
 - Do not change billing, cloud resources, frontend files or API schemas.
@@ -72,7 +76,7 @@ def test_request_body_locks_model_via_bidi_generate_content_setup(
     setup = payload["bidiGenerateContentSetup"]
     assert setup["model"] == f"models/{live_settings.gemini_live_model}"
     assert setup["generationConfig"]["responseModalities"] == ["AUDIO"]
-    assert setup["sessionResumption"] == {}
+    assert "sessionResumption" not in setup
     assert setup["systemInstruction"] == {
         "parts": [{"text": gemini.INTERVIEW_SYSTEM_INSTRUCTION}]
     }
@@ -103,7 +107,6 @@ return {
     "bidiGenerateContentSetup": {
         "model": f"models/{settings.gemini_live_model}",
         "generationConfig": {"responseModalities": ["AUDIO"]},
-        "sessionResumption": {},
         "systemInstruction": {
             "parts": [{"text": INTERVIEW_SYSTEM_INSTRUCTION}]
         },
@@ -168,6 +171,7 @@ risks: <none or concise list>
 
 - Modify: `.hackathon/PLAN.md`
 - Modify: `product/api/README.md`
+- Modify: `product/api/cloudpath_api/routes/voice.py` (documentation only)
 - Do not modify: `.hackathon/capabilities.json`,
   `.hackathon/CAPABILITY_PLAN.md`, or `.hackathon/architecture-decision.json`;
   those retain the historical discriminator evidence.
@@ -206,9 +210,11 @@ Replace current-state claims that provisioning uses
 ```text
 Gemini Live v1beta provisions the single-use token through the currently
 accepted bidiGenerateContentSetup compatibility field. The model, AUDIO
-modality, interview instruction, session resumption and both transcriptions
-remain locked by the backend. The newer liveConnectConstraints guide shape is
-tracked for migration after the real service accepts it.
+modality, interview instruction and both transcriptions remain locked by the
+backend. The MVP uses one uninterrupted connection and falls back to text if it
+drops. Resumption is deferred to a partial-fieldMask WebSocket spike. The newer
+liveConnectConstraints guide shape is tracked for migration after the real
+service accepts it.
 ```
 
 - [ ] **Step 4: Add the compatibility note to the API README**
@@ -223,22 +229,34 @@ constrained token. Google's newer `liveConnectConstraints` guide shape returned
 mint.
 ```
 
-- [ ] **Step 5: Run documentation and diff checks**
+- [ ] **Step 5: Remove the obsolete resumption promise from the voice route**
+
+Replace the module comment with:
+
+```text
+One single-use token per interview; the six questions live inside one
+uninterrupted Gemini Live connection. If it drops, the client continues through
+the written interview.
+```
+
+- [ ] **Step 6: Run documentation and diff checks**
 
 ```bash
 rg -n "liveConnectConstraints|bidiGenerateContentSetup" \
   .hackathon/PLAN.md product/api/README.md \
-  product/api/cloudpath_api/providers/gemini.py product/api/tests/test_voice.py
+  product/api/cloudpath_api/providers/gemini.py \
+  product/api/cloudpath_api/routes/voice.py product/api/tests/test_voice.py
 git diff --check
 ```
 
 Expected: current files describe the accepted shape without rewriting
 historical generated evidence.
 
-- [ ] **Step 6: Commit current-state documentation**
+- [ ] **Step 7: Commit current-state documentation**
 
 ```bash
-git add .hackathon/PLAN.md product/api/README.md
+git add .hackathon/PLAN.md product/api/README.md \
+  product/api/cloudpath_api/routes/voice.py
 git commit -m "docs: record Gemini token provisioning compatibility"
 ```
 
@@ -328,6 +346,7 @@ The read-only verifier must inspect:
 
 - exact payload and absence of `liveConnectConstraints`;
 - server control of model, instruction, modality and transcription;
+- absence of `sessionResumption` and truthful text fallback on disconnect;
 - one attempt, timeout, cache headers, origin order and budgets;
 - no secrets in diff or command output;
 - evidence from both real smokes.
@@ -365,4 +384,3 @@ pnpm status
 
 Expected: clean worktree and phase `verify`. Do not claim phase `demo` until the
 browser audio path, deployment, fallback artifact and rehearsal are complete.
-

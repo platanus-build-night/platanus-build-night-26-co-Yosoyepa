@@ -42,8 +42,12 @@ the CloudPath backend:
 - model `models/{CLOUDPATH_GEMINI_LIVE_MODEL}`;
 - `generationConfig.responseModalities: ["AUDIO"]`;
 - the existing `INTERVIEW_SYSTEM_INSTRUCTION` constant;
-- `sessionResumption: {}`;
 - input and output audio transcription.
+
+This MVP intentionally does not configure `sessionResumption`. The interview
+uses one uninterrupted WebSocket connection; if it drops, the product
+continues through the written interview instead of claiming a resume path that
+the fully constrained token cannot support.
 
 ## Alternatives rejected
 
@@ -60,6 +64,14 @@ An unconstrained token works, but it lets the browser select the Live model and
 session configuration. The short lifetime and single use reduce exposure but
 do not replace server-side constraints.
 
+### Partial field mask for resumable sessions
+
+A future version may use a partial `fieldMask` that locks the model, response
+modality, instruction and transcriptions while allowing the browser to supply
+`sessionResumption.handle`. That migration is deliberately outside this slice:
+it requires a real WebSocket test that receives a handle, disconnects, resumes
+with the same token and confirms conversational continuity.
+
 ## Components and data flow
 
 Only `cloudpath_api.providers.gemini` changes.
@@ -74,6 +86,8 @@ Only `cloudpath_api.providers.gemini` changes.
    `model`, `maxUses` and `degraded`.
 5. On failure or timeout, the route returns the existing deterministic written
    interview fallback defined by `DEGRADED_TOKEN` in the voice route.
+6. If the later browser WebSocket disconnects, the frontend uses the same
+   written fallback; it does not request a second token or advertise resumption.
 
 The endpoint contract, response schema, budgets, CORS policy, body limits and
 frontend integration boundary do not change.
@@ -85,7 +99,8 @@ frontend integration boundary do not change.
   remain absent from logs.
 - Token responses keep `Cache-Control: no-store`.
 - The model, instruction, audio modality and transcription settings remain
-  server-controlled.
+  server-controlled. The browser cannot add a dynamic resumption handle in
+  this fully constrained MVP.
 - The in-memory global cap remains a demo-scale safeguard, not a durable
   production spend limit.
 - Production still requires one API worker plus a provider-side budget control.
@@ -96,7 +111,7 @@ frontend integration boundary do not change.
 The implementation is accepted when:
 
 1. Unit tests assert the exact `bidiGenerateContentSetup` shape and absence of
-   `liveConnectConstraints`.
+   both `liveConnectConstraints` and `sessionResumption`.
 2. The negative cases in `product/api/tests/test_voice.py` still prove origin
    rejection, per-session and global limits, deterministic degradation and
    secret-safe responses.
@@ -111,7 +126,8 @@ The implementation is accepted when:
    testing.
 
 The browser audio connection is not proven by this compatibility change and
-remains a separate frontend slice.
+remains a separate frontend slice. That slice must visibly fall back to text
+after a dropped connection.
 
 ## Implementation boundaries
 
