@@ -30,7 +30,10 @@ from cloudpath_api.models import (
     SourceRef,
 )
 
-DEMO_LESSON_NODE_ID = "security-iam-vs-kms"
+LESSON_FIXTURES = {
+    "security-iam-fundamentals": "iam-fundamentals-lesson.json",
+    "security-iam-vs-kms": "iam-vs-kms-lesson.json",
+}
 
 
 class ContractDataError(RuntimeError):
@@ -140,9 +143,12 @@ def load_demo_route() -> RouteState:
     return _load(FIXTURES_DIR / "demo-route.json", TypeAdapter(RouteState))
 
 
-@lru_cache(maxsize=1)
-def load_demo_lesson() -> Lesson:
-    return _load(FIXTURES_DIR / "iam-vs-kms-lesson.json", TypeAdapter(Lesson))
+@lru_cache(maxsize=2)
+def load_lesson(node_id: str) -> Lesson | None:
+    filename = LESSON_FIXTURES.get(node_id)
+    if filename is None:
+        return None
+    return _load(FIXTURES_DIR / filename, TypeAdapter(Lesson))
 
 
 @lru_cache(maxsize=1)
@@ -167,6 +173,7 @@ def load_all() -> None:
     load_demo_profile()
     load_demo_transcript()
     load_demo_route()
-    load_demo_lesson()
+    for node_id in LESSON_FIXTURES:
+        load_lesson(node_id)
     load_demo_attempt()
     load_intervention_node()

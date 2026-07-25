@@ -51,6 +51,23 @@ def test_iam_vs_kms_lesson_returns_official_aws_sources() -> None:
     assert len(urls) == len(set(urls))
 
 
+def test_iam_fundamentals_precedes_the_corrective_lesson() -> None:
+    response = _client().post(
+        "/api/lesson",
+        json={
+            "profile": _demo_profile_json(),
+            "nodeId": "security-iam-fundamentals",
+        },
+    )
+
+    assert response.status_code == 200
+    lesson = response.json()["lesson"]
+    assert lesson["nodeId"] == "security-iam-fundamentals"
+    assert "usuarios" in lesson["content"].lower()
+    assert "kms" not in lesson["title"].lower()
+    assert lesson["question"]["correctOptionIndex"] == 1
+
+
 def test_unknown_node_returns_structured_404() -> None:
     response = _client().post(
         "/api/lesson",

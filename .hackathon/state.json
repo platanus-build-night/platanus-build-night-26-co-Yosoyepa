@@ -281,10 +281,46 @@
       "verifiedAt": "2026-07-25T01:34:48.712Z",
       "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
       "workspaceFingerprint": "ec1a11389e5ed89d8a45066251dd986ebae3d8df10c829bec75cfe0352e2d225"
+    },
+    {
+      "id": "2026-07-25T02-37-52-789Z",
+      "command": [
+        "pnpm",
+        "api:test",
+        "tests/test_lesson.py",
+        "tests/test_contracts.py",
+        "-q"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T02:37:52.789Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d94de4d267d23d9ba8b7c8a809da856414cd6a3c6750470276b25776679114bd"
+    },
+    {
+      "id": "2026-07-25T02-37-55-377Z",
+      "command": [
+        "pnpm",
+        "api:test"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T02:37:55.377Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d94de4d267d23d9ba8b7c8a809da856414cd6a3c6750470276b25776679114bd"
+    },
+    {
+      "id": "2026-07-25T02-37-56-964Z",
+      "command": [
+        "pnpm",
+        "contracts:check"
+      ],
+      "exitCode": 0,
+      "verifiedAt": "2026-07-25T02:37:56.964Z",
+      "capabilityPlanGeneratedAt": "2026-07-25T00:13:48.804Z",
+      "workspaceFingerprint": "d94de4d267d23d9ba8b7c8a809da856414cd6a3c6750470276b25776679114bd"
     }
   ],
   "createdAt": "2026-07-24T21:40:16.579Z",
-  "updatedAt": "2026-07-25T01:34:48.713Z",
+  "updatedAt": "2026-07-25T02:37:56.965Z",
   "capabilityDecision": {
     "status": "decided",
     "selectedArchitecture": "frontend-first-contracts",

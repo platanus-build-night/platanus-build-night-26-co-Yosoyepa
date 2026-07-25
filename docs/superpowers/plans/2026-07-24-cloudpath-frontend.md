@@ -134,7 +134,7 @@ def test_iam_fundamentals_precedes_the_corrective_lesson() -> None:
 Run:
 
 ```bash
-pnpm verify -- pnpm api:test -- tests/test_lesson.py -q
+pnpm verify -- pnpm api:test tests/test_lesson.py -q
 ```
 
 Expected: the new case receives `404`.
@@ -207,7 +207,7 @@ def build_lesson(node_id: str) -> Lesson | None:
 - [ ] **Step 6: Run narrow and full backend checks**
 
 ```bash
-pnpm verify -- pnpm api:test -- tests/test_lesson.py tests/test_contracts.py -q
+pnpm verify -- pnpm api:test tests/test_lesson.py tests/test_contracts.py -q
 pnpm verify -- pnpm api:test
 pnpm verify -- pnpm contracts:check
 ```

@@ -1,18 +1,18 @@
 """Deterministic micro-lesson with curated official AWS sources.
 
-The MVP ships exactly one judged lesson, `security-iam-vs-kms`. Its content and
-assessment are checked-in fixtures; its references come from the fixture plus
-the curated AWS source catalog, deduplicated by URL so the frontend never shows
-the same document twice. The AWS Knowledge MCP is an enrichment for later
-slices — this path performs no outbound call.
+The MVP ships the initial `security-iam-fundamentals` lesson and the corrective
+`security-iam-vs-kms` lesson. Their content and assessments are checked-in
+fixtures; references come from each fixture plus the curated AWS source
+catalog, deduplicated by URL so the frontend never shows the same document
+twice. The AWS Knowledge MCP is an enrichment for later slices — this path
+performs no outbound call.
 """
 
 from __future__ import annotations
 
 from cloudpath_api.models import Lesson, LessonResponse, SourceRef
 from cloudpath_api.store import (
-    DEMO_LESSON_NODE_ID,
-    load_demo_lesson,
+    load_lesson,
     load_source_catalog,
 )
 
@@ -42,9 +42,10 @@ def build_lesson(node_id: str) -> Lesson | None:
     `None` (not an exception) is the signal for the route to answer with the
     structured 404: an unknown node is a normal client outcome, not a failure.
     """
-    if node_id != DEMO_LESSON_NODE_ID:
+    lesson = load_lesson(node_id)
+    if lesson is None:
         return None
-    lesson = load_demo_lesson().model_copy(deep=True)
+    lesson = lesson.model_copy(deep=True)
     lesson.source_refs = _merged_source_refs(lesson)
     return lesson
 
