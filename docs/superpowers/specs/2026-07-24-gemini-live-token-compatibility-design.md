@@ -1,7 +1,9 @@
 # Gemini Live token compatibility design
 
-**Date:** 2026-07-24  
-**Status:** Approved for planning  
+**Date:** 2026-07-24
+
+**Status:** Approved for planning
+
 **Scope:** CloudPath backend token provisioning only
 
 ## Context
