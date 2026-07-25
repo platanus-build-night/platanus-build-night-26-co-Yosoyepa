@@ -1,0 +1,9 @@
+{
+  "nodeId": "security-iam-fundamentals",
+  "answer": "Aplicaría una política de IAM al bucket para que los archivos queden cifrados y nadie externo pueda leerlos",
+  "correct": false,
+  "confidence": "high",
+  "responseTimeMs": 4200,
+  "hintsUsed": 0,
+  "createdAt": "2026-07-24T15:12:04Z"
+}
