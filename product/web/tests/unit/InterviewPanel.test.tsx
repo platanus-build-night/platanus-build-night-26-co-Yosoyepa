@@ -1,0 +1,66 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { InterviewPanel } from "../../src/features/interview/InterviewPanel";
+
+const baseProps = {
+  status: "idle" as const,
+  step: 0,
+  total: 6,
+  answer: "",
+  transcript: "",
+  onAnswer: vi.fn(),
+  onConsent: vi.fn(),
+  onUseText: vi.fn(),
+  onWrittenSubmit: vi.fn(),
+  onFinishVoice: vi.fn(),
+};
+
+describe("InterviewPanel", () => {
+  it("asks for explicit consent before voice capture", async () => {
+    const user = userEvent.setup();
+    const onConsent = vi.fn();
+    render(<InterviewPanel {...baseProps} onConsent={onConsent} />);
+
+    expect(screen.getByText(/no guardamos el audio/i)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: /permitir micrófono/i }),
+    );
+    expect(onConsent).toHaveBeenCalledOnce();
+  });
+
+  it("offers an equivalent written route", () => {
+    render(
+      <InterviewPanel
+        {...baseProps}
+        status="text"
+        question={{
+          prompt: "¿Qué quieres conseguir?",
+          placeholder: "Tu objetivo",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toBeVisible();
+    expect(screen.getByText(/señal 1 de 6/i)).toBeVisible();
+  });
+
+  it("announces inline validation without discarding the question", () => {
+    render(
+      <InterviewPanel
+        {...baseProps}
+        status="text"
+        question={{
+          prompt: "¿Qué quieres conseguir?",
+          placeholder: "Tu objetivo",
+        }}
+        validationError="Escribe una respuesta."
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Escribe una respuesta.",
+    );
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
+  });
+});
