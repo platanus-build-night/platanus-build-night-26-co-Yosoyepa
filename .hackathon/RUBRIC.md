@@ -7,7 +7,7 @@ real del recorrido visible que todavía falta.
 | Requirement | Must/bonus | Acceptance evidence | Insumo verificado hoy | Owner | Status |
 | --- | --- | --- | --- | --- | --- |
 | Repositorio open source y URL pública | Must | README, licencia y smoke sobre HTTPS | LICENSE MIT y READMEs presentes; `pnpm check:setup` PASS | Lead | Parcial: falta URL pública |
-| Entrevista de voz en tiempo real | Must | Conversación audible y transcript; fallback escrito | `/api/voice/token` usa Live `v1beta`, modelo vigente, `uses=1`, session resumption, Origin y cuotas; falta audio/transcript de navegador | Lead | Parcial: backend listo, spike visible pendiente |
+| Entrevista de voz en tiempo real | Must | Conversación audible y transcript; fallback escrito | `/api/voice/token` usa Live `v1beta`, modelo vigente, `uses=1`, setup restringido, Origin y cuotas; la sesión MVP es ininterrumpida y falta probar audio/transcript/fallback en navegador | Lead | Parcial: backend listo, spike visible pendiente |
 | Perfil personalizado | Must | Perfil visible derivado de las respuestas | `/api/profile` transforma respuestas escritas válidas o inválidas en perfil + ruta deterministas | Lead | Parcial: endpoint listo, UI/Claude pendientes |
 | Ruta visual Cloud Practitioner | Must | Mapa React Flow de 6–10 nodos | Blueprint de 25 nodos con prerrequisitos cerrados; ruta demo de 8 nodos validada | Lead | Pendiente: sin UI |
 | Microlección y evaluación | Must | Recorrido `IAM vs KMS` y un intento registrado | `/api/lesson` sirve la lección y evaluación curadas; el camino API completo registra el intento fixture | Lead | Parcial: endpoint listo, UI pendiente |
