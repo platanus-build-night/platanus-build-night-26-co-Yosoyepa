@@ -274,7 +274,10 @@ def test_exhausted_adaptation_budget_returns_deterministic_200() -> None:
         demo_mode=False,
         anthropic_api_key="test-only-not-a-real-key",
         minimax_api_key="test-only-not-a-real-key",
-        budget=SessionBudget(max_claude_calls=0),
+        budget=SessionBudget(
+            max_claude_adapt_calls=0,
+            max_minimax_adapt_calls=0,
+        ),
     )
     response = _client(settings, planner, planner).post(
         "/api/adapt",
@@ -286,6 +289,39 @@ def test_exhausted_adaptation_budget_returns_deterministic_200() -> None:
     assert response.json()["source"] == "deterministic"
     assert response.json()["degraded"] is True
     assert calls == 0
+
+
+def test_exhausted_claude_adapt_budget_still_tries_minimax() -> None:
+    calls: list[str] = []
+
+    async def claude_planner(*args):
+        calls.append("claude")
+        return _outcome(None)
+
+    async def minimax_planner(*args):
+        calls.append("minimax")
+        return _outcome(_draft())
+
+    settings = Settings(
+        _env_file=None,
+        demo_mode=False,
+        anthropic_api_key="test-only-not-a-real-key",
+        minimax_api_key="test-only-not-a-real-key",
+        budget=SessionBudget(
+            max_claude_adapt_calls=0,
+            max_minimax_adapt_calls=1,
+        ),
+    )
+    response = _client(settings, claude_planner, minimax_planner).post(
+        "/api/adapt",
+        headers={"x-cloudpath-session": "adapt-session"},
+        json=_adapt_payload(),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "minimax"
+    assert response.json()["degraded"] is False
+    assert calls == ["minimax"]
 
 
 def test_live_provider_can_adapt_when_fixed_fallback_node_already_exists() -> None:

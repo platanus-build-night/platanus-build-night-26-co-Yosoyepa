@@ -1,8 +1,8 @@
 """Per-session provider budget.
 
 The spec caps one session at six interview questions, separately-budgeted
-profile and lesson provider attempts, three later Claude adaptation calls,
-and two AWS Knowledge MCP queries. The
+profile, lesson, and adaptation provider attempts, and two AWS Knowledge MCP
+queries. The
 backend is stateless and has no database, so the counters live in memory keyed
 by an anonymous session id supplied by the browser. That is enough to protect
 the USD 10 budget for a demo-scale deployment; it deliberately does not survive
@@ -28,7 +28,8 @@ class BudgetKind(StrEnum):
     MINIMAX_PROFILE = "minimax_profile"
     CLAUDE_LESSON = "claude_lesson"
     MINIMAX_LESSON = "minimax_lesson"
-    CLAUDE_CALL = "claude_call"
+    CLAUDE_ADAPT = "claude_adapt"
+    MINIMAX_ADAPT = "minimax_adapt"
     MCP_QUERY = "mcp_query"
 
 
@@ -63,7 +64,8 @@ class SessionBudgetTracker:
             BudgetKind.MINIMAX_PROFILE: self._budget.max_minimax_profile_calls,
             BudgetKind.CLAUDE_LESSON: self._budget.max_claude_lesson_calls,
             BudgetKind.MINIMAX_LESSON: self._budget.max_minimax_lesson_calls,
-            BudgetKind.CLAUDE_CALL: self._budget.max_claude_calls,
+            BudgetKind.CLAUDE_ADAPT: self._budget.max_claude_adapt_calls,
+            BudgetKind.MINIMAX_ADAPT: self._budget.max_minimax_adapt_calls,
             BudgetKind.MCP_QUERY: self._budget.max_mcp_queries,
         }[kind]
 

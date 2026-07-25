@@ -49,9 +49,16 @@ async def adapt_route(
     claude_planner: ClaudeAdaptationPlannerDep,
     minimax_planner: MiniMaxAdaptationPlannerDep,
 ) -> AdaptResponse:
-    def allow_provider() -> bool:
+    def allow_claude() -> bool:
         try:
-            budget.spend(session_id, BudgetKind.CLAUDE_CALL)
+            budget.spend(session_id, BudgetKind.CLAUDE_ADAPT)
+        except BudgetExceeded:
+            return False
+        return True
+
+    def allow_minimax() -> bool:
+        try:
+            budget.spend(session_id, BudgetKind.MINIMAX_ADAPT)
         except BudgetExceeded:
             return False
         return True
@@ -60,7 +67,8 @@ async def adapt_route(
         return await adapt_service.build_adapt_response(
             request,
             settings=settings,
-            allow_provider=allow_provider,
+            allow_claude=allow_claude,
+            allow_minimax=allow_minimax,
             claude_planner=claude_planner,
             minimax_planner=minimax_planner,
         )

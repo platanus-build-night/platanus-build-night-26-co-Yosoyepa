@@ -213,7 +213,7 @@ async def generate_claude_adaptation(
     return await bounded_call(
         operation,
         provider=ProviderName.CLAUDE.value,
-        warn_s=min(settings.timeouts.claude_warn_s, 6.0),
-        hard_s=min(settings.timeouts.claude_hard_s, 12.0),
+        warn_s=settings.timeouts.claude_adapt_warn_s,
+        hard_s=settings.timeouts.claude_adapt_hard_s,
         retry=False,
     )

@@ -50,6 +50,12 @@ class ProviderTimeouts(BaseModel):
     claude_lesson_hard_s: float = 25.0
     minimax_lesson_warn_s: float = 4.0
     minimax_lesson_hard_s: float = 25.0
+    # Recalibration also needs enough time to exhaust both providers before
+    # returning the deterministic intervention.
+    claude_adapt_warn_s: float = 6.0
+    claude_adapt_hard_s: float = 25.0
+    minimax_adapt_warn_s: float = 5.0
+    minimax_adapt_hard_s: float = 25.0
     aws_mcp_warn_s: float = 4.0
     aws_mcp_hard_s: float = 8.0
 
@@ -78,8 +84,10 @@ class SessionBudget(BaseModel):
     # consume or block the MiniMax fallback attempt for the same lesson.
     max_claude_lesson_calls: int = 10
     max_minimax_lesson_calls: int = 10
-    # Later adaptive-route diagnoses keep their own smaller envelope.
-    max_claude_calls: int = 3
+    # Adaptation providers have independent counters so exhausting Claude can
+    # never suppress the MiniMax attempt.
+    max_claude_adapt_calls: int = 3
+    max_minimax_adapt_calls: int = 3
     max_mcp_queries: int = 2
     ttl_seconds: int = 3600
 

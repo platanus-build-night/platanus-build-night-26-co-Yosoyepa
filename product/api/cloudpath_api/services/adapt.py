@@ -227,7 +227,8 @@ async def build_adapt_response(
     request: AdaptRequest,
     *,
     settings: Settings,
-    allow_provider: ProviderAllowance = _deny_provider,
+    allow_claude: ProviderAllowance = _deny_provider,
+    allow_minimax: ProviderAllowance = _deny_provider,
     claude_planner: AdaptationPlanner = generate_claude_adaptation,
     minimax_planner: AdaptationPlanner = generate_minimax_adaptation,
 ) -> AdaptResponse:
@@ -236,7 +237,7 @@ async def build_adapt_response(
     catalog = load_source_catalog()
     _validate_request(request, blueprint)
 
-    if settings.claude_configured and allow_provider():
+    if settings.claude_configured and allow_claude():
         outcome = await claude_planner(settings, request, blueprint, catalog)
         if outcome.value is not None:
             try:
@@ -255,7 +256,7 @@ async def build_adapt_response(
                     source=ProviderName.CLAUDE.value,
                 )
 
-    if settings.minimax_configured and allow_provider():
+    if settings.minimax_configured and allow_minimax():
         outcome = await minimax_planner(settings, request, blueprint, catalog)
         if outcome.value is not None:
             try:

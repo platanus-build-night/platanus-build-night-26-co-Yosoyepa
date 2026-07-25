@@ -184,7 +184,10 @@ async def test_claude_timeout_is_not_retried() -> None:
         _env_file=None,
         demo_mode=False,
         anthropic_api_key="test-only-not-a-real-key",
-        timeouts=ProviderTimeouts(claude_warn_s=0.01, claude_hard_s=0.02),
+        timeouts=ProviderTimeouts(
+            claude_adapt_warn_s=0.01,
+            claude_adapt_hard_s=0.02,
+        ),
     )
     outcome = await claude_adapt.generate_claude_adaptation(
         settings,
@@ -286,6 +289,6 @@ async def test_provider_deadline_caps_fit_frontend_window(
     )
 
     assert [(call["warn_s"], call["hard_s"]) for call in captured] == [
-        (6.0, 12.0),
-        (3.0, 5.0),
+        (6.0, 25.0),
+        (5.0, 25.0),
     ]
